@@ -608,7 +608,7 @@ export default () => ({
         if (!this.sel.includes(t.id)) this.sel = [];
         const mx = Math.max(8, Math.min(e.clientX, innerWidth - 236));
         const my = Math.max(8, Math.min(e.clientY, innerHeight - 360));
-        this.taskMenu = { multi, t, x: mx, y: my, toLeft: mx > innerWidth - 450, conv: false };
+        this.taskMenu = { multi, t, x: mx, y: my, toLeft: mx > innerWidth - 450, conv: false, at: Date.now() };
     },
     fitTaskMenu(el) {
         if (!this.taskMenu || !el) return;

@@ -8,11 +8,11 @@
     <div role="menu" :aria-label="taskMenu.multi ? 'Actions for selected tasks' : 'Actions for ' + taskMenu.t.title"
          class="fixed z-50 w-56 rounded-lg border border-line-strong bg-raised p-1 text-[13px] text-fg shadow-[0_18px_40px_-10px_var(--shade)]"
          :style="'left:' + taskMenu.x + 'px; top:' + taskMenu.y + 'px'"
-         x-init="$nextTick(() => { fitTaskMenu($el); $el.querySelector('a, button')?.focus() })"
-         x-effect="taskMenu && $nextTick(() => fitTaskMenu($el))"
+         x-init="$nextTick(() => { fitTaskMenu($el); $el.querySelector('a, button')?.focus({ preventScroll: true }) })"
+         x-effect="taskMenu && $nextTick(() => { fitTaskMenu($el); !$el.contains(document.activeElement) && $el.querySelector('a, button')?.focus({ preventScroll: true }) })"
          @click.outside="taskMenu = null"
          @keydown.escape.window.stop="taskMenu = null"
-         @scroll.window.capture="taskMenu && !$el.contains($event.target) && (taskMenu = null)"
+         @scroll.window.capture="taskMenu && Date.now() - (taskMenu.at || 0) > 150 && !$el.contains($event.target) && (taskMenu = null)"
          @mouseleave="taskMenu && (taskMenu.conv = false)">
 
         {{-- Đang chọn nhiều việc (>= 2) và chuột phải vào 1 việc trong nhóm: giữ nguyên nhóm chọn, đúng 4 mục chuẩn Asana --}}

@@ -228,8 +228,8 @@ test('Menu chuột phải Task thống nhất 4 view (List, Board, Calendar, Gan
     }
     await expect(multiMenu.getByRole('menuitem', { name: 'Duplicate task' })).toHaveCount(0);
 
-    // Chuột phải vào t3 (chưa chọn) -> bỏ nhóm chọn và mở menu 1 việc của t3
-    await rowOf(page, t3).click({ button: 'right', position: { x: 240, y: 18 } });
+    // Chuột phải vào t3 (chưa chọn, bên trái menu đang mở ở x: 240) -> bỏ nhóm chọn và mở menu 1 việc của t3
+    await rowOf(page, t3).click({ button: 'right', position: { x: 140, y: 18 } });
     await expect(bar(page)).toBeHidden();
     await expect(page.getByRole('menu', { name: `Actions for ${t3}` })).toBeVisible();
     await page.keyboard.press('Escape');

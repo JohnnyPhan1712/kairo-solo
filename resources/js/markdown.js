@@ -31,6 +31,21 @@ function block(n, base) {
             return '#'.repeat(n.attrs?.level || 1) + ' ' + inline(kids, base);
         case 'blockquote':
             return blocks(kids, base).split('\n').map((l) => '> ' + l).join('\n');
+        case 'callout': {
+            const k = ['note', 'tip', 'warning', 'caution'].includes(n.attrs?.kind) ? n.attrs.kind : 'note';
+            const body = blocks(kids, base);
+            return `> [!${k.toUpperCase()}]` + (body ? '\n' + body.split('\n').map((l) => (l ? '> ' + l : '>')).join('\n') : '');
+        }
+        case 'columns': {
+            const parts = ['<!-- columns -->'];
+            for (const col of kids) {
+                parts.push('<!-- column -->');
+                const body = blocks(col.content || [], base);
+                if (body) parts.push(body);
+            }
+            parts.push('<!-- /columns -->');
+            return parts.join('\n\n');
+        }
         case 'codeBlock':
             return '```' + (n.attrs?.language || '') + '\n' + kids.map((t) => t.text).join('') + '\n```';
         case 'horizontalRule':
@@ -51,7 +66,11 @@ function block(n, base) {
         case 'table': {
             const rows = kids.map((r) => '| ' + (r.content || []).map((c) => blocks(c.content, base, ' ').replace(/\|/g, '\\|')).join(' | ') + ' |');
             const cols = (kids[0]?.content || []).length;
-            return [rows[0], '|' + ' --- |'.repeat(cols), ...rows.slice(1)].join('\n');
+            const seps = Array.from({ length: cols }, (_, i) => {
+                const a = kids.map((r) => r.content?.[i]?.attrs?.align).find((v) => ['left', 'center', 'right'].includes(v));
+                return a === 'left' ? ':---' : a === 'center' ? ':---:' : a === 'right' ? '---:' : '---';
+            });
+            return [rows[0], '| ' + seps.join(' | ') + ' |', ...rows.slice(1)].join('\n');
         }
         default:
             return blocks(kids, base);

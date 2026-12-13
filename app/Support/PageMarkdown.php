@@ -79,7 +79,7 @@ class PageMarkdown
         $env = new Environment(['max_nesting_level' => self::MAX_NESTING]);
         $env->addExtension(new CommonMarkCoreExtension);
         $env->addExtension(new GithubFlavoredMarkdownExtension);
-        $blocks = $this->blocks((new MarkdownParser($env))->parse($markdown));
+        $blocks = $this->blocks((new MarkdownParser($env))->parse($markdown), true);
 
         return ['type' => 'doc', 'content' => $blocks ?: [['type' => 'paragraph']]];
     }
@@ -92,10 +92,73 @@ class PageMarkdown
     }
 
     /** Khối con của $parent; ảnh trong đoạn văn tách thành khối riêng (ảnh của editor là khối). */
-    private function blocks(Node $parent): array
+    private function blocks(Node $parent, bool $allowColumns = false): array
     {
+        $nodes = iterator_to_array($parent->children(), false);
         $out = [];
-        foreach ($parent->children() as $node) {
+        $count = count($nodes);
+        for ($i = 0; $i < $count; $i++) {
+            $node = $nodes[$i];
+            if ($allowColumns && $node instanceof HtmlBlock && preg_match('/^<!--\s*columns\s*-->$/', trim($node->getLiteral()))) {
+                $cols = [];
+                $cur = null;
+                $closed = false;
+                for ($j = $i + 1; $j < $count; $j++) {
+                    $sub = $nodes[$j];
+                    if ($sub instanceof HtmlBlock) {
+                        $lit = trim($sub->getLiteral());
+                        if (preg_match('/^<!--\s*\/columns\s*-->$/', $lit)) {
+                            if ($cur !== null) {
+                                $cols[] = $cur;
+                            }
+                            $closed = true;
+                            $i = $j;
+                            break;
+                        }
+                        if (preg_match('/^<!--\s*column\s*-->$/', $lit)) {
+                            if ($cur !== null) {
+                                $cols[] = $cur;
+                            }
+                            $cur = [];
+
+                            continue;
+                        }
+                    }
+                    if ($cur === null) {
+                        $cur = [];
+                    }
+                    foreach ($this->block($sub) as $b) {
+                        if (($b['type'] ?? '') !== 'table' && ($b['type'] ?? '') !== 'columns') {
+                            $cur[] = $b;
+                        }
+                    }
+                }
+                if ($closed && count($cols) >= 2) {
+                    if (count($cols) > 3) {
+                        $rest = array_merge(...array_slice($cols, 2));
+                        $cols = [$cols[0], $cols[1], $rest];
+                    }
+                    $colNodes = array_map(fn ($items) => $this->node('column', null, $items ?: [['type' => 'paragraph']]), $cols);
+                    $out[] = $this->node('columns', ['cols' => count($colNodes)], $colNodes);
+
+                    continue;
+                }
+                if (! $closed) {
+                    // Thiếu thẻ đóng: không làm mất chữ, giữ các khối phẳng
+                    if ($cur !== null) {
+                        $cols[] = $cur;
+                    }
+                    foreach ($cols as $colItems) {
+                        array_push($out, ...$colItems);
+                    }
+                    break;
+                }
+                foreach ($cols as $colItems) {
+                    array_push($out, ...$colItems);
+                }
+
+                continue;
+            }
             array_push($out, ...$this->block($node));
         }
 
@@ -107,7 +170,7 @@ class PageMarkdown
         return match (true) {
             $node instanceof Paragraph => $this->paragraph($node),
             $node instanceof Heading => [$this->node('heading', ['level' => min($node->getLevel(), 6)], $this->inline($node))],
-            $node instanceof BlockQuote => [$this->node('blockquote', null, $this->blocks($node) ?: [['type' => 'paragraph']])],
+            $node instanceof BlockQuote => [$this->blockquote($node)],
             $node instanceof ListBlock => [$this->list($node)],
             $node instanceof FencedCode, $node instanceof IndentedCode => [$this->node('codeBlock',
                 ['language' => $node instanceof FencedCode ? (($node->getInfoWords()[0] ?? '') ?: null) : null],
@@ -117,6 +180,36 @@ class PageMarkdown
             $node instanceof HtmlBlock => [$this->node('paragraph', null, $this->texts($this->restore(trim($node->getLiteral()))))], // HTML viết thẳng giữ là chữ
             default => $this->blocks($node),
         };
+    }
+
+    /** Trích dẫn thường hoặc GitHub Alert (> [!NOTE|TIP|WARNING|CAUTION]) thành khối Callout. */
+    private function blockquote(BlockQuote $node): array
+    {
+        $children = iterator_to_array($node->children(), false);
+        $first = $children[0] ?? null;
+        $lead = $first instanceof Paragraph ? $first->firstChild() : null;
+        if ($first instanceof Paragraph && $lead instanceof Text) {
+            $head = $lead->getLiteral();
+            if (preg_match('/^\[!(NOTE|TIP|WARNING|CAUTION)\](?:[ \t]*$)/i', trim($head), $m)) {
+                $kind = strtolower($m[1]);
+                $next = $lead->next();
+                $lead->detach();
+                if ($next instanceof Newline) {
+                    $next->detach();
+                }
+                $blocks = [];
+                if ($first->hasChildren()) {
+                    array_push($blocks, ...$this->paragraph($first));
+                }
+                foreach (array_slice($children, 1) as $c) {
+                    array_push($blocks, ...$this->block($c));
+                }
+
+                return $this->node('callout', ['kind' => $kind], $blocks ?: [['type' => 'paragraph']]);
+            }
+        }
+
+        return $this->node('blockquote', null, $this->blocks($node) ?: [['type' => 'paragraph']]);
     }
 
     private function paragraph(Paragraph $node): array
@@ -171,9 +264,16 @@ class PageMarkdown
         $rows = [];
         foreach ($node->children() as $section) {
             foreach ($section->children() as $row) {
-                $rows[] = $this->node('tableRow', null, array_map(fn (Node $cell) => $this->node(
-                    $cell instanceof TableCell && $cell->getType() === TableCell::TYPE_HEADER ? 'tableHeader' : 'tableCell', null,
-                    [$this->node('paragraph', null, $this->inline($cell))]), iterator_to_array($row->children(), false)));
+                $rows[] = $this->node('tableRow', null, array_map(function (Node $cell) {
+                    $align = $cell instanceof TableCell ? $cell->getAlign() : null;
+                    $attrs = in_array($align, ['left', 'center', 'right'], true) ? ['align' => $align] : null;
+
+                    return $this->node(
+                        $cell instanceof TableCell && $cell->getType() === TableCell::TYPE_HEADER ? 'tableHeader' : 'tableCell',
+                        $attrs,
+                        [$this->node('paragraph', null, $this->inline($cell))]
+                    );
+                }, iterator_to_array($row->children(), false)));
             }
         }
 
@@ -321,6 +421,8 @@ class PageMarkdown
             'paragraph' => self::lineStart(self::inlineMd($content)),
             'heading' => str_repeat('#', (int) ($attrs['level'] ?? 1)).' '.self::inlineMd($content),
             'blockquote' => self::indent(rtrim(self::blocksMd($content)), '> ', '> '),
+            'callout' => self::calloutMd($attrs, $content),
+            'columns' => self::columnsMd($content),
             'bulletList' => self::listMd($content, fn () => '- '),
             'orderedList' => self::listMd($content, fn ($i) => ((int) ($attrs['start'] ?? 1) + $i).'. '),
             'taskList' => self::listMd($content, fn ($i, $item) => '- ['.(($item['attrs']['checked'] ?? false) ? 'x' : ' ').'] '),
@@ -331,6 +433,30 @@ class PageMarkdown
             'table' => self::tableMd($content),
             default => rtrim(self::blocksMd($content)) ?: self::inlineMd($content),
         };
+    }
+
+    private static function calloutMd(array $attrs, array $content): string
+    {
+        $kind = strtolower((string) ($attrs['kind'] ?? 'note'));
+        $tag = '[!'.strtoupper(in_array($kind, ['note', 'tip', 'warning', 'caution'], true) ? $kind : 'note').']';
+        $body = rtrim(self::blocksMd($content));
+
+        return $body === '' ? '> '.$tag : '> '.$tag."\n".self::indent($body, '> ', '> ');
+    }
+
+    private static function columnsMd(array $cols): string
+    {
+        $parts = ['<!-- columns -->'];
+        foreach ($cols as $col) {
+            $parts[] = '<!-- column -->';
+            $body = rtrim(self::blocksMd($col['content'] ?? []));
+            if ($body !== '') {
+                $parts[] = $body;
+            }
+        }
+        $parts[] = '<!-- /columns -->';
+
+        return implode("\n\n", $parts);
     }
 
     private static function listMd(array $items, callable $bullet): string
@@ -350,10 +476,27 @@ class PageMarkdown
         $cells = array_map(fn ($row) => array_map(fn ($c) => str_replace(["\\\n", "\n", '|'], [' ', ' ', '\|'], trim( // GFM: | trong ô (cả trong code) phải thoát
             self::blocksMd($c['content'] ?? [], ' '))), $row['content'] ?? []), $rows);
         $width = max(array_map('count', $cells) ?: [1]);
+        $seps = [];
+        for ($i = 0; $i < $width; $i++) {
+            $align = null;
+            foreach ($rows as $r) {
+                $a = $r['content'][$i]['attrs']['align'] ?? null;
+                if (in_array($a, ['left', 'center', 'right'], true)) {
+                    $align = $a;
+                    break;
+                }
+            }
+            $seps[] = match ($align) {
+                'left' => ':---',
+                'center' => ':---:',
+                'right' => '---:',
+                default => '---',
+            };
+        }
         $line = fn ($row) => '| '.implode(' | ', array_pad($row, $width, '')).' |';
         $head = array_shift($cells) ?? [];
 
-        return implode("\n", [$line($head), '|'.str_repeat(' --- |', $width), ...array_map($line, $cells)]);
+        return implode("\n", [$line($head), '| '.implode(' | ', $seps).' |', ...array_map($line, $cells)]);
     }
 
     /** Mở, đóng mark theo chồng (như prosemirror-markdown) để mark lồng nhau không vỡ. */

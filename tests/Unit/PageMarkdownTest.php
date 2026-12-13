@@ -153,4 +153,49 @@ MD;
         $this->assertStringContainsString('| Alpha | https://example.com |', $md);
         $this->assertStringNotContainsString('colwidth', $md);
     }
+
+    public function test_callout_round_trips_github_alerts_and_html_clean(): void
+    {
+        foreach (['note', 'tip', 'warning', 'caution'] as $kind) {
+            $md = '> [!'.strtoupper($kind)."]\n> Important **{$kind}** line\n";
+            $doc = PageMarkdown::fromMarkdown($md);
+            $this->assertSame('callout', $doc['content'][0]['type']);
+            $this->assertSame($kind, $doc['content'][0]['attrs']['kind']);
+            $this->assertSame($md, PageMarkdown::toMarkdown($doc));
+        }
+
+        $clean = Html::clean('<div data-type="callout" data-callout="warning"><p>Watch out</p></div><div data-type="callout" data-callout="hack"><p>Bad</p></div>');
+        $this->assertStringContainsString('data-type="callout" data-callout="warning"', $clean);
+        $this->assertStringNotContainsString('data-callout="hack"', $clean);
+    }
+
+    public function test_table_alignment_and_cell_bg_round_trip_and_sanitize(): void
+    {
+        $md = "| Left | Center | Right |\n| :--- | :---: | ---: |\n| A | B | C |\n";
+        $doc = PageMarkdown::fromMarkdown($md);
+        $head = $doc['content'][0]['content'][0]['content'];
+        $this->assertSame(['left', 'center', 'right'], array_map(fn ($c) => $c['attrs']['align'] ?? null, $head));
+        $this->assertSame($md, PageMarkdown::toMarkdown($doc));
+
+        $clean = Html::clean('<table><tbody><tr><th data-align="center" data-bg="blue">H</th><td data-align="justify" data-bg="neon">B</td></tr></tbody></table>');
+        $this->assertStringContainsString('data-align="center"', $clean);
+        $this->assertStringContainsString('data-bg="blue"', $clean);
+        $this->assertStringNotContainsString('justify', $clean);
+        $this->assertStringNotContainsString('neon', $clean);
+    }
+
+    public function test_columns_round_trip_in_markdown_and_sanitize_in_html(): void
+    {
+        $md = "<!-- columns -->\n\n<!-- column -->\n\nLeft **text**\n\n<!-- column -->\n\nRight *text*\n\n<!-- /columns -->\n";
+        $doc = PageMarkdown::fromMarkdown($md);
+        $this->assertSame('columns', $doc['content'][0]['type']);
+        $this->assertSame(2, $doc['content'][0]['attrs']['cols']);
+        $this->assertCount(2, $doc['content'][0]['content']);
+        $this->assertSame($md, PageMarkdown::toMarkdown($doc));
+
+        $clean = Html::clean('<div data-type="columns" data-cols="3"><div data-type="column"><p>A</p></div></div><div data-type="columns" data-cols="9"><p>X</p></div>');
+        $this->assertStringContainsString('data-type="columns" data-cols="3"', $clean);
+        $this->assertStringContainsString('data-type="column"', $clean);
+        $this->assertStringNotContainsString('data-cols="9"', $clean);
+    }
 }

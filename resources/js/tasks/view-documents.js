@@ -453,7 +453,7 @@ export default () => ({
         }
         const mx = Math.max(8, Math.min(e.clientX, innerWidth - 232));
         const my = Math.max(8, Math.min(e.clientY, innerHeight - 330));
-        this.docMenu = { multi, item: x, x: mx, y: my, toLeft: mx > innerWidth - 460, mv: false, sure: false };
+        this.docMenu = { multi, item: x, x: mx, y: my, toLeft: mx > innerWidth - 460, mv: false, sure: false, at: Date.now() };
     },
     fitDocMenu(el) {
         if (!this.docMenu || !el) return;

@@ -59,7 +59,7 @@ class Page extends Model
             if (! is_array($n)) {
                 return strip_tags((string) $n);
             }
-            $sep = in_array($n['type'] ?? '', ['paragraph', 'heading', 'blockquote', 'codeBlock', 'tableRow']) ? "\n" : '';
+            $sep = in_array($n['type'] ?? '', ['paragraph', 'heading', 'blockquote', 'callout', 'column', 'codeBlock', 'tableRow']) ? "\n" : '';
 
             $latex = isset($n['attrs']['latex']) ? $n['attrs']['latex'].' ' : ''; // 2026-11-22: công thức tìm được theo mã LaTeX
 

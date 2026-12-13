@@ -72,6 +72,28 @@ class HtmlToMarkdown
 
             return $tex !== '' ? '$$'.$tex.'$$' : '';
         }
+        if ($tag === 'div' && $el->getAttribute('data-type') === 'callout') {
+            $kind = strtolower($el->getAttribute('data-callout') ?: 'note');
+            $tagLabel = '[!'.strtoupper(in_array($kind, ['note', 'tip', 'warning', 'caution'], true) ? $kind : 'note').']';
+            $body = self::blocks($el);
+
+            return $body === '' ? '> '.$tagLabel : '> '.$tagLabel."\n".self::indent($body, '> ');
+        }
+        if ($tag === 'div' && $el->getAttribute('data-type') === 'columns') {
+            $parts = ['<!-- columns -->'];
+            foreach ($el->childNodes as $child) {
+                if ($child instanceof DOMElement && strtolower($child->tagName) === 'div' && $child->getAttribute('data-type') === 'column') {
+                    $parts[] = '<!-- column -->';
+                    $body = self::blocks($child);
+                    if ($body !== '') {
+                        $parts[] = $body;
+                    }
+                }
+            }
+            $parts[] = '<!-- /columns -->';
+
+            return implode("\n\n", $parts);
+        }
 
         return match ($tag) {
             'h1', 'h2', 'h3', 'h4', 'h5', 'h6' => str_repeat('#', (int) $tag[1]).' '.trim(self::inline($el)),
@@ -144,14 +166,21 @@ class HtmlToMarkdown
     private static function tableBlock(DOMElement $table): string
     {
         $rows = [];
+        $aligns = [];
         foreach ($table->getElementsByTagName('tr') as $tr) {
             $cells = [];
+            $col = 0;
             foreach ($tr->childNodes as $cell) {
                 if (! $cell instanceof DOMElement || ! in_array(strtolower($cell->tagName), ['th', 'td'], true)) {
                     continue;
                 }
+                $a = $cell->getAttribute('data-align');
+                if (! isset($aligns[$col]) && in_array($a, ['left', 'center', 'right'], true)) {
+                    $aligns[$col] = $a;
+                }
                 $txt = preg_replace('/\s*\n\s*/', ' ', trim(self::blocks($cell) ?: self::inline($cell))) ?? '';
                 $cells[] = str_replace('|', '\|', $txt);
+                $col++;
             }
             if ($cells) {
                 $rows[] = $cells;
@@ -161,10 +190,19 @@ class HtmlToMarkdown
             return '';
         }
         $width = max(array_map('count', $rows));
+        $seps = [];
+        for ($i = 0; $i < $width; $i++) {
+            $seps[] = match ($aligns[$i] ?? null) {
+                'left' => ':---',
+                'center' => ':---:',
+                'right' => '---:',
+                default => '---',
+            };
+        }
         $fmt = fn (array $r) => '| '.implode(' | ', array_pad($r, $width, '')).' |';
         $head = array_shift($rows);
 
-        return implode("\n", [$fmt($head), '|'.str_repeat(' --- |', $width), ...array_map($fmt, $rows)]);
+        return implode("\n", [$fmt($head), '| '.implode(' | ', $seps).' |', ...array_map($fmt, $rows)]);
     }
 
     private static function inline(DOMNode $parent): string

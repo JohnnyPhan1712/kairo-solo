@@ -8,11 +8,11 @@
     <div role="menu" :aria-label="docMenu.multi ? 'Actions for selected documents' : 'Actions for ' + docMenu.item.name"
          class="fixed z-50 w-56 rounded-lg border border-line-strong bg-raised p-1 text-[13px] text-fg shadow-[0_18px_40px_-10px_var(--shade)]"
          :style="'left:' + docMenu.x + 'px; top:' + docMenu.y + 'px'"
-         x-init="$nextTick(() => { fitDocMenu($el); $el.querySelector('a, button')?.focus() })"
-         x-effect="docMenu && $nextTick(() => fitDocMenu($el))"
+         x-init="$nextTick(() => { fitDocMenu($el); $el.querySelector('a, button')?.focus({ preventScroll: true }) })"
+         x-effect="docMenu && $nextTick(() => { fitDocMenu($el); !$el.contains(document.activeElement) && $el.querySelector('a, button')?.focus({ preventScroll: true }) })"
          @click.outside="docMenu = null"
          @keydown.escape.window.stop="docMenu?.sure ? (docMenu.sure = false) : (docMenu = null)"
-         @scroll.window.capture="docMenu && !$el.contains($event.target) && (docMenu = null)"
+         @scroll.window.capture="docMenu && Date.now() - (docMenu.at || 0) > 150 && !$el.contains($event.target) && (docMenu = null)"
          @mouseleave="docMenu && (docMenu.mv = false)">
 
         {{-- Nhiều mục đang chọn (>= 2): giữ nguyên nhóm chọn như Asana --}}

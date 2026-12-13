@@ -4,7 +4,7 @@ import { Editor, Extension, InputRule, Mark, Node, generateJSON, mergeAttributes
 import Highlight from '@tiptap/extension-highlight';
 import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
-import { TableKit } from '@tiptap/extension-table';
+import { TableCell, TableHeader, TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
 import { closeHistory } from '@tiptap/pm/history';
 import { Fragment, Slice } from '@tiptap/pm/model';
@@ -632,7 +632,7 @@ const DragHandle = Extension.create({
                         // Không có menu (ô mô tả của việc), như Asana: bấm 6 chấm thì chọn cả khối, con trỏ ở lại trong ô
                         const n = view.state.doc.nodeAt(at.pos);
                         const { doc } = view.state;
-                        const sel = n.isAtom || n.type.name === 'table' ? NodeSelection.create(doc, at.pos) // ảnh, công thức, bảng: chọn cả khối
+                        const sel = n.isAtom || n.type.name === 'table' || n.type.name === 'columns' ? NodeSelection.create(doc, at.pos) // ảnh, công thức, bảng, cột: chọn cả khối
                             : TextSelection.between(doc.resolve(at.pos + 1), doc.resolve(at.pos + n.nodeSize - 1));
                         view.dispatch(view.state.tr.setSelection(sel));
                         view.focus();
@@ -835,7 +835,9 @@ const BoxSelect = Extension.create({
                         if (e.clientX >= a.left + area.clientLeft + area.clientWidth || e.clientY >= a.top + area.clientTop + area.clientHeight) return; // thanh cuộn
                         clear(view);
                         e.preventDefault(); // không bôi đen chữ của trình duyệt
-                        drag = { x: e.clientX, y: e.clientY + area.scrollTop, cx: e.clientX, cy: e.clientY, moved: false };
+                        const hr = host.getBoundingClientRect();
+                        const below = e.clientY >= hr.bottom - 4 && e.clientX >= hr.left - 32 && e.clientX <= hr.right + 32;
+                        drag = { x: e.clientX, y: e.clientY + area.scrollTop, cx: e.clientX, cy: e.clientY, moved: false, below };
                         document.addEventListener('mousemove', move);
                         document.addEventListener('mouseup', up);
                     };
@@ -855,10 +857,33 @@ const BoxSelect = Extension.create({
                         host.classList.remove('is-boxing');
                     };
                     const up = () => {
-                        if (drag.moved) pick(); // lần di chuột cuối có thể chưa kịp vẽ (thả ngay)
+                        const wasMove = drag.moved;
+                        const wasBelow = drag.below;
+                        if (wasMove) pick(); // lần di chuột cuối có thể chưa kịp vẽ (thả ngay)
                         stop();
                         drag = null;
-                        if (pickKey.getState(view.state)) view.focus(); // phím Delete, Ctrl+C đi vào editor
+                        if (pickKey.getState(view.state)) {
+                            view.focus(); // phím Delete, Ctrl+C đi vào editor
+                            return;
+                        }
+                        // Click-Below-Content: nhấp đơn vào vùng đệm đáy (Scroll Past End) đặt con trỏ vào dòng cuối
+                        if (!wasMove && wasBelow && editor.isEditable) {
+                            const last = view.state.doc.lastChild;
+                            if (!last || last.type.name !== 'paragraph') {
+                                const endPos = view.state.doc.content.size;
+                                const pType = view.state.schema.nodes.paragraph;
+                                if (pType) {
+                                    const tr = view.state.tr.insert(endPos, pType.create());
+                                    tr.setSelection(TextSelection.create(tr.doc, endPos + 1));
+                                    view.dispatch(tr.scrollIntoView());
+                                    view.focus();
+                                }
+                            } else {
+                                const endPos = Math.max(1, view.state.doc.content.size - 1);
+                                view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(endPos), -1)));
+                                view.focus();
+                            }
+                        }
                     };
                     area.addEventListener('mousedown', down);
                     return {
@@ -1035,6 +1060,39 @@ export function threadPos(doc, thread) {
     return at;
 }
 
+// Bảng nâng cao: 8 màu nền semantic (Light/Dark tự thích ứng qua data-bg) + căn lề trái/giữa/phải (khớp GFM)
+const CELL_BGS = ['gray', 'blue', 'green', 'amber', 'red', 'purple', 'pink', 'teal'];
+const CELL_BG_LABELS = { gray: 'Gray', blue: 'Blue', green: 'Green', amber: 'Amber', red: 'Red', purple: 'Purple', pink: 'Pink', teal: 'Teal' };
+const CELL_ALIGNS = ['left', 'center', 'right'];
+const cellExtraAttrs = () => ({
+    align: {
+        default: null,
+        parseHTML: (el) => {
+            const v = (el.getAttribute('data-align') || el.style?.textAlign || el.getAttribute('align') || '').toLowerCase();
+            return CELL_ALIGNS.includes(v) ? v : null;
+        },
+        renderHTML: (a) => (CELL_ALIGNS.includes(a.align) ? { 'data-align': a.align } : {}),
+    },
+    bg: {
+        default: null,
+        parseHTML: (el) => {
+            const v = (el.getAttribute('data-bg') || '').toLowerCase();
+            return CELL_BGS.includes(v) ? v : null;
+        },
+        renderHTML: (a) => (CELL_BGS.includes(a.bg) ? { 'data-bg': a.bg } : {}),
+    },
+});
+const CustomTableCell = TableCell.extend({
+    addAttributes() {
+        return { ...this.parent?.(), ...cellExtraAttrs() };
+    },
+});
+const CustomTableHeader = TableHeader.extend({
+    addAttributes() {
+        return { ...this.parent?.(), ...cellExtraAttrs() };
+    },
+});
+
 // WS5: Điều khiển bảng trực tiếp kiểu Notion — thanh + cạnh phải/đáy để thêm cột/hàng và tay nắm hàng/cột mở menu
 // ngữ cảnh (chèn trước/sau, nhân bản, bật/tắt tiêu đề, xóa). Chỉ gắn khi editor chỉnh sửa được, ẩn hoàn toàn ở bản chỉ đọc & PDF.
 const tableCtrlKey = new PluginKey('tableControls');
@@ -1071,6 +1129,10 @@ const TableControls = Extension.create({
                     let menuEl = null;
                     let menuKind = null;
                     let hideTimer = null;
+                    let drag = null; // kéo tay nắm hàng/cột để đổi vị trí
+                    const dropLine = make('div', 'rte-tbl-drop');
+                    dropLine.hidden = true;
+                    host.append(dropLine);
 
                     const closeMenu = () => {
                         if (menuEl) {
@@ -1285,7 +1347,130 @@ const TableControls = Extension.create({
                         view.focus();
                     };
 
+                    // Đặt màu nền cho toàn bộ ô bắt đầu ở hàng rIdx trong 1 giao dịch nguyên tử
+                    const setRowBg = (tablePos, rIdx, bg) => {
+                        const tableNode = view.state.doc.nodeAt(tablePos);
+                        if (!tableNode || tableNode.type.name !== 'table') return;
+                        const map = TableMap.get(tableNode);
+                        if (rIdx < 0 || rIdx >= map.height) return;
+                        const seen = new Set();
+                        const tr = view.state.tr;
+                        for (let c = 0; c < map.width; c++) {
+                            const off = map.map[rIdx * map.width + c];
+                            if (seen.has(off)) continue;
+                            seen.add(off);
+                            const rect = map.findCell(off);
+                            if (rect.top !== rIdx) continue;
+                            const cell = tableNode.nodeAt(off);
+                            if (cell) tr.setNodeMarkup(tablePos + 1 + off, null, { ...cell.attrs, bg: bg || null });
+                        }
+                        if (tr.docChanged) view.dispatch(tr);
+                        view.focus();
+                    };
+
+                    // Đặt thuộc tính (align hoặc bg) cho toàn bộ ô thuộc cột cIdx
+                    const setColAttr = (tablePos, cIdx, key, val) => {
+                        const tableNode = view.state.doc.nodeAt(tablePos);
+                        if (!tableNode || tableNode.type.name !== 'table') return;
+                        const map = TableMap.get(tableNode);
+                        if (cIdx < 0 || cIdx >= map.width) return;
+                        const seen = new Set();
+                        const tr = view.state.tr;
+                        for (let r = 0; r < map.height; r++) {
+                            const off = map.map[r * map.width + cIdx];
+                            if (seen.has(off)) continue;
+                            seen.add(off);
+                            const cell = tableNode.nodeAt(off);
+                            if (cell) tr.setNodeMarkup(tablePos + 1 + off, null, { ...cell.attrs, [key]: val || null });
+                        }
+                        if (tr.docChanged) view.dispatch(tr);
+                        view.focus();
+                    };
+
+                    // Kiểm tra an toàn TableMap trước khi kéo đổi vị trí hàng/cột (khóa nếu cắt ngang ô rowspan/colspan)
+                    const rowBoundarySafe = (map, b) => {
+                        if (b <= 0 || b >= map.height) return true;
+                        for (let c = 0; c < map.width; c++) {
+                            if (map.map[(b - 1) * map.width + c] === map.map[b * map.width + c]) return false;
+                        }
+                        return true;
+                    };
+                    const canMoveRow = (map, rIdx) => map.height > 1 && rIdx >= 0 && rIdx < map.height && rowBoundarySafe(map, rIdx) && rowBoundarySafe(map, rIdx + 1);
+                    const colBoundarySafe = (map, b) => {
+                        if (b <= 0 || b >= map.width) return true;
+                        for (let r = 0; r < map.height; r++) {
+                            if (map.map[r * map.width + (b - 1)] === map.map[r * map.width + b]) return false;
+                        }
+                        return true;
+                    };
+                    const canMoveCol = (map, cIdx) => map.width > 1 && cIdx >= 0 && cIdx < map.width && colBoundarySafe(map, cIdx) && colBoundarySafe(map, cIdx + 1);
+
+                    const moveRow = (tablePos, fromRow, toBoundary) => {
+                        const tableNode = view.state.doc.nodeAt(tablePos);
+                        if (!tableNode || tableNode.type.name !== 'table') return;
+                        const map = TableMap.get(tableNode);
+                        if (!canMoveRow(map, fromRow) || !rowBoundarySafe(map, toBoundary)) return;
+                        if (toBoundary === fromRow || toBoundary === fromRow + 1) return;
+                        const rows = [];
+                        tableNode.forEach((r) => rows.push(r));
+                        const [picked] = rows.splice(fromRow, 1);
+                        const dest = toBoundary > fromRow ? toBoundary - 1 : toBoundary;
+                        rows.splice(dest, 0, picked);
+                        view.dispatch(closeHistory(view.state.tr));
+                        const nextTable = tableNode.type.create(tableNode.attrs, Fragment.fromArray(rows));
+                        const tr = view.state.tr.replaceWith(tablePos, tablePos + tableNode.nodeSize, nextTable);
+                        view.dispatch(tr.scrollIntoView());
+                        focusLogicalCell(tablePos, dest, cur?.colIdx ?? 0);
+                    };
+
+                    const moveCol = (tablePos, fromCol, toBoundary) => {
+                        const tableNode = view.state.doc.nodeAt(tablePos);
+                        if (!tableNode || tableNode.type.name !== 'table') return;
+                        const map = TableMap.get(tableNode);
+                        if (!canMoveCol(map, fromCol) || !colBoundarySafe(map, toBoundary)) return;
+                        if (toBoundary === fromCol || toBoundary === fromCol + 1) return;
+                        const order = Array.from({ length: map.width }, (_, i) => i);
+                        order.splice(fromCol, 1);
+                        const dest = toBoundary > fromCol ? toBoundary - 1 : toBoundary;
+                        order.splice(dest, 0, fromCol);
+                        const newRows = [];
+                        for (let r = 0; r < map.height; r++) {
+                            const row = tableNode.child(r);
+                            const cells = [];
+                            const seen = new Set();
+                            for (const origC of order) {
+                                const off = map.map[r * map.width + origC];
+                                if (seen.has(off)) continue;
+                                const rect = map.findCell(off);
+                                if (rect.top === r && rect.left === origC) {
+                                    seen.add(off);
+                                    const cell = tableNode.nodeAt(off);
+                                    if (cell) cells.push(cell);
+                                }
+                            }
+                            newRows.push(row.type.create(row.attrs, Fragment.fromArray(cells)));
+                        }
+                        view.dispatch(closeHistory(view.state.tr));
+                        const nextTable = tableNode.type.create(tableNode.attrs, Fragment.fromArray(newRows));
+                        const tr = view.state.tr.replaceWith(tablePos, tablePos + tableNode.nodeSize, nextTable);
+                        view.dispatch(tr.scrollIntoView());
+                        focusLogicalCell(tablePos, cur?.rowIdx ?? 0, dest);
+                    };
+
+                    const refreshAfterAction = () => {
+                        cancelAnimationFrame(menuRaf);
+                        menuRaf = requestAnimationFrame(() => {
+                            if (editor.isDestroyed) return;
+                            const next = resolveFromSelection();
+                            if (next) {
+                                cur = next;
+                                layout();
+                            } else hide();
+                        });
+                    };
+
                     let menuRaf = 0;
+                    let menuOpenedAt = 0;
                     const openMenu = (kind, anchor) => {
                         if (!cur) return;
                         if (menuEl && menuKind === kind) return closeMenu();
@@ -1295,6 +1480,9 @@ const TableControls = Extension.create({
                         if (!tableNode) return;
                         const map = TableMap.get(tableNode);
                         const canDel = kind === 'row' ? map.height > 1 : map.width > 1;
+                        const curCell = tableNode.nodeAt(map.map[snap.rowIdx * map.width + snap.colIdx]);
+                        const curBg = curCell?.attrs?.bg || null;
+                        const curAlign = curCell?.attrs?.align || null;
                         const items = kind === 'row'
                             ? [
                                   { label: 'Insert row above', run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().addRowBefore().run() },
@@ -1302,6 +1490,7 @@ const TableControls = Extension.create({
                                   { label: 'Duplicate row', run: () => duplicateRow(snap.tablePos, snap.rowIdx) },
                                   { sep: true },
                                   { label: 'Toggle header row', run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().toggleHeaderRow().run() },
+                                  { swatches: true, title: 'Row background', active: curBg, pick: (bg) => setRowBg(snap.tablePos, snap.rowIdx, bg) },
                                   { sep: true },
                                   { label: 'Delete row', danger: true, disabled: !canDel, run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().deleteRow().run() },
                               ]
@@ -1311,6 +1500,8 @@ const TableControls = Extension.create({
                                   { label: 'Duplicate column', run: () => duplicateColumn(snap.tablePos, snap.colIdx) },
                                   { sep: true },
                                   { label: 'Toggle header column', run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().toggleHeaderColumn().run() },
+                                  { aligns: true, active: curAlign, pick: (a) => setColAttr(snap.tablePos, snap.colIdx, 'align', a === curAlign ? null : a) },
+                                  { swatches: true, title: 'Column background', active: curBg, pick: (bg) => setColAttr(snap.tablePos, snap.colIdx, 'bg', bg) },
                                   { sep: true },
                                   { label: 'Delete column', danger: true, disabled: !canDel, run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().deleteColumn().run() },
                               ];
@@ -1326,6 +1517,72 @@ const TableControls = Extension.create({
                                 ul.append(li);
                                 continue;
                             }
+                            li.setAttribute('role', 'none');
+                            if (it.aligns) {
+                                li.className = 'rte-tbl-section';
+                                const lbl = make('div', 'rte-tbl-section-lbl');
+                                lbl.textContent = 'Alignment';
+                                lbl.setAttribute('aria-hidden', 'true');
+                                const bar = make('div', 'rte-tbl-aligns');
+                                bar.setAttribute('role', 'group');
+                                bar.setAttribute('aria-label', 'Alignment');
+                                for (const [k, label, ic] of [['left', 'Align left', 'align-left'], ['center', 'Align center', 'align-center'], ['right', 'Align right', 'align-right']]) {
+                                    const b = make('button', 'rte-tbl-align-btn' + (it.active === k ? ' is-active' : ''), icon(ic, 14));
+                                    b.type = 'button';
+                                    b.setAttribute('role', 'menuitem');
+                                    b.setAttribute('aria-label', label);
+                                    b.title = label;
+                                    b.addEventListener('mousedown', (e) => e.preventDefault());
+                                    b.addEventListener('click', () => {
+                                        closeMenu();
+                                        it.pick(k);
+                                        refreshAfterAction();
+                                    });
+                                    bar.append(b);
+                                }
+                                li.append(lbl, bar);
+                                ul.append(li);
+                                continue;
+                            }
+                            if (it.swatches) {
+                                li.className = 'rte-tbl-section';
+                                const lbl = make('div', 'rte-tbl-section-lbl');
+                                lbl.textContent = it.title;
+                                lbl.setAttribute('aria-hidden', 'true');
+                                const grid = make('div', 'rte-tbl-swatches');
+                                grid.setAttribute('role', 'group');
+                                grid.setAttribute('aria-label', it.title);
+                                const clr = make('button', 'rte-tbl-swatch is-clear' + (!it.active ? ' is-active' : ''), icon('x', 11));
+                                clr.type = 'button';
+                                clr.setAttribute('role', 'menuitem');
+                                clr.setAttribute('aria-label', 'Default background');
+                                clr.title = 'Default';
+                                clr.addEventListener('mousedown', (e) => e.preventDefault());
+                                clr.addEventListener('click', () => {
+                                    closeMenu();
+                                    it.pick(null);
+                                    refreshAfterAction();
+                                });
+                                grid.append(clr);
+                                for (const bg of CELL_BGS) {
+                                    const b = make('button', 'rte-tbl-swatch' + (it.active === bg ? ' is-active' : ''));
+                                    b.type = 'button';
+                                    b.dataset.bg = bg;
+                                    b.setAttribute('role', 'menuitem');
+                                    b.setAttribute('aria-label', `${CELL_BG_LABELS[bg]} background`);
+                                    b.title = CELL_BG_LABELS[bg];
+                                    b.addEventListener('mousedown', (e) => e.preventDefault());
+                                    b.addEventListener('click', () => {
+                                        closeMenu();
+                                        it.pick(bg);
+                                        refreshAfterAction();
+                                    });
+                                    grid.append(b);
+                                }
+                                li.append(lbl, grid);
+                                ul.append(li);
+                                continue;
+                            }
                             const b = make('button', 'rte-tbl-menu-item' + (it.danger ? ' is-danger' : ''));
                             b.type = 'button';
                             b.setAttribute('role', 'menuitem');
@@ -1335,30 +1592,126 @@ const TableControls = Extension.create({
                             b.addEventListener('click', () => {
                                 closeMenu();
                                 it.run();
-                                cancelAnimationFrame(menuRaf);
-                                menuRaf = requestAnimationFrame(() => {
-                                    if (editor.isDestroyed) return;
-                                    const next = resolveFromSelection();
-                                    if (next) {
-                                        cur = next;
-                                        layout();
-                                    } else hide();
-                                });
+                                refreshAfterAction();
                             });
                             li.append(b);
                             ul.append(li);
                         }
                         document.body.append(ul);
                         const ar = anchor.getBoundingClientRect();
-                        const mw = ul.offsetWidth || 184;
-                        const mh = ul.offsetHeight || 220;
+                        const mw = ul.offsetWidth || 200;
+                        const mh = ul.offsetHeight || 280;
                         const left = Math.max(8, Math.min(kind === 'row' ? ar.left - mw - 6 : ar.left, innerWidth - mw - 8));
                         const top = ar.bottom + mh + 12 > innerHeight ? Math.max(8, ar.top - mh - 6) : ar.bottom + 6;
                         Object.assign(ul.style, { left: left + 'px', top: top + 'px' });
                         menuEl = ul;
                         menuKind = kind;
+                        menuOpenedAt = Date.now();
                         (kind === 'row' ? rowGrip : colGrip).setAttribute('aria-expanded', 'true');
                         ul.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+                    };
+
+                    // Kéo tay nắm hàng/cột đổi vị trí trực tiếp; nhấn ngắn (< 5px) mở menu ngữ cảnh như cũ
+                    const stopDrag = () => {
+                        if (!drag) return;
+                        document.removeEventListener('pointermove', onDragMove);
+                        document.removeEventListener('pointerup', onDragUp);
+                        document.removeEventListener('pointercancel', stopDrag);
+                        dropLine.hidden = true;
+                        host.classList.remove('is-tbl-dragging');
+                        drag = null;
+                    };
+                    const onDragMove = (e) => {
+                        if (!drag) return;
+                        if (!drag.moved) {
+                            if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+                            if (!drag.canDrag) return;
+                            drag.moved = true;
+                            closeMenu();
+                            host.classList.add('is-tbl-dragging');
+                        }
+                        const box = host.getBoundingClientRect();
+                        const tr = drag.tableEl.getBoundingClientRect();
+                        const wr = drag.wrapEl.getBoundingClientRect();
+                        const visL = Math.max(tr.left, wr.left);
+                        const visR = Math.min(tr.right, wr.right);
+                        let best = drag.boundaries[0];
+                        for (const b of drag.boundaries) {
+                            const dist = Math.abs((drag.kind === 'row' ? e.clientY : e.clientX) - b.coord);
+                            const bestDist = Math.abs((drag.kind === 'row' ? e.clientY : e.clientX) - best.coord);
+                            if (dist < bestDist) best = b;
+                        }
+                        drag.target = best.index;
+                        if (drag.kind === 'row') {
+                            Object.assign(dropLine.style, {
+                                left: visL - box.left + 'px',
+                                top: best.coord - box.top - 1 + 'px',
+                                width: Math.max(40, visR - visL) + 'px',
+                                height: '2px',
+                            });
+                        } else {
+                            Object.assign(dropLine.style, {
+                                left: best.coord - box.left - 1 + 'px',
+                                top: tr.top - box.top + 'px',
+                                width: '2px',
+                                height: tr.height + 'px',
+                            });
+                        }
+                        dropLine.hidden = false;
+                    };
+                    const onDragUp = () => {
+                        if (!drag) return;
+                        const d = drag;
+                        stopDrag();
+                        if (!d.moved) {
+                            openMenu(d.kind, d.anchor);
+                            return;
+                        }
+                        if (d.target != null) {
+                            if (d.kind === 'row') moveRow(d.tablePos, d.fromIdx, d.target);
+                            else moveCol(d.tablePos, d.fromIdx, d.target);
+                            refreshAfterAction();
+                        }
+                    };
+                    const startGrip = (kind, anchor) => (e) => {
+                        if (e.button !== 0 || !cur) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const tableNode = view.state.doc.nodeAt(cur.tablePos);
+                        if (!tableNode || tableNode.type.name !== 'table') return;
+                        const map = TableMap.get(tableNode);
+                        const fromIdx = kind === 'row' ? cur.rowIdx : cur.colIdx;
+                        const canDrag = kind === 'row' ? canMoveRow(map, fromIdx) : canMoveCol(map, fromIdx);
+                        const boundaries = [];
+                        if (canDrag && kind === 'row') {
+                            const trs = [...cur.tableEl.querySelectorAll(':scope > tbody > tr, :scope > thead > tr, :scope > tr')];
+                            for (let b = 0; b <= map.height; b++) {
+                                if (!rowBoundarySafe(map, b)) continue;
+                                const coord = b < trs.length ? trs[b].getBoundingClientRect().top : trs[trs.length - 1]?.getBoundingClientRect().bottom;
+                                if (coord != null) boundaries.push({ index: b, coord });
+                            }
+                        } else if (canDrag && kind === 'col') {
+                            const colEdges = new Array(map.width + 1).fill(null);
+                            for (let r = 0; r < map.height; r++) {
+                                for (let c = 0; c < map.width; c++) {
+                                    const off = map.map[r * map.width + c];
+                                    const rect = map.findCell(off);
+                                    if (rect.right - rect.left !== 1) continue;
+                                    const dom = view.nodeDOM(cur.tablePos + 1 + off);
+                                    if (!(dom instanceof HTMLElement)) continue;
+                                    const cr = dom.getBoundingClientRect();
+                                    if (colEdges[c] == null) colEdges[c] = cr.left;
+                                    if (colEdges[c + 1] == null) colEdges[c + 1] = cr.right;
+                                }
+                            }
+                            for (let b = 0; b <= map.width; b++) {
+                                if (colBoundarySafe(map, b) && colEdges[b] != null) boundaries.push({ index: b, coord: colEdges[b] });
+                            }
+                        }
+                        drag = { kind, anchor, tablePos: cur.tablePos, tableEl: cur.tableEl, wrapEl: cur.wrapEl, fromIdx, canDrag: canDrag && boundaries.length >= 2, boundaries, x: e.clientX, y: e.clientY, moved: false, target: null };
+                        document.addEventListener('pointermove', onDragMove);
+                        document.addEventListener('pointerup', onDragUp);
+                        document.addEventListener('pointercancel', stopDrag);
                     };
 
                     addCol.addEventListener('click', () => {
@@ -1375,14 +1728,8 @@ const TableControls = Extension.create({
                         const map = TableMap.get(tableNode);
                         if (focusLogicalCell(cur.tablePos, map.height - 1, 0)) editor.chain().focus().addRowAfter().run();
                     });
-                    rowGrip.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        openMenu('row', rowGrip);
-                    });
-                    colGrip.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        openMenu('col', colGrip);
-                    });
+                    rowGrip.addEventListener('pointerdown', startGrip('row', rowGrip));
+                    colGrip.addEventListener('pointerdown', startGrip('col', colGrip));
 
                     for (const btn of [addCol, addRow, rowGrip, colGrip]) {
                         btn.addEventListener('mouseenter', cancelHide);
@@ -1426,7 +1773,7 @@ const TableControls = Extension.create({
                         }
                     };
                     const onScroll = () => {
-                        if (menuEl) closeMenu();
+                        if (menuEl && Date.now() - menuOpenedAt > 150) closeMenu();
                         if (cur) layout();
                     };
 
@@ -1457,6 +1804,7 @@ const TableControls = Extension.create({
                         destroy() {
                             cancelAnimationFrame(menuRaf);
                             cancelHide();
+                            stopDrag();
                             closeMenu();
                             host.removeEventListener('mousemove', onMove);
                             host.removeEventListener('mouseleave', onLeave);
@@ -1468,6 +1816,7 @@ const TableControls = Extension.create({
                             addRow.remove();
                             rowGrip.remove();
                             colGrip.remove();
+                            dropLine.remove();
                         },
                     };
                 },
@@ -1476,11 +1825,368 @@ const TableControls = Extension.create({
     },
 });
 
+// Khối Callout 4 kiểu chuẩn GitHub Alert (Note, Tip, Warning, Caution): dùng SVG inline để giữ icon trên cả bản in PDF
+const CALLOUT_KINDS = [
+    { key: 'note', label: 'Note', svg: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>' },
+    { key: 'tip', label: 'Tip', svg: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>' },
+    { key: 'warning', label: 'Warning', svg: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>' },
+    { key: 'caution', label: 'Caution', svg: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>' },
+];
+const calloutSvg = (kind, size = 18) => {
+    const it = CALLOUT_KINDS.find((k) => k.key === kind) || CALLOUT_KINDS[0];
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${it.svg}</svg>`;
+};
+const validCallout = (v) => (CALLOUT_KINDS.some((k) => k.key === v) ? v : 'note');
+const Callout = Node.create({
+    name: 'callout',
+    group: 'block',
+    content: 'block+',
+    defining: true,
+    addAttributes() {
+        return {
+            kind: {
+                default: 'note',
+                parseHTML: (el) => validCallout((el.getAttribute('data-callout') || 'note').toLowerCase()),
+                renderHTML: (a) => ({ 'data-callout': validCallout(a.kind) }),
+            },
+        };
+    },
+    parseHTML() {
+        return [{ tag: 'div[data-type="callout"]' }];
+    },
+    renderHTML({ node, HTMLAttributes }) {
+        return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'callout', 'data-callout': validCallout(node.attrs.kind) }), 0];
+    },
+    addCommands() {
+        return {
+            setCallout: (kind = 'note') => ({ commands }) => commands.wrapIn(this.name, { kind: validCallout(kind) }),
+            toggleCallout: (kind = 'note') => ({ commands }) => commands.toggleWrap(this.name, { kind: validCallout(kind) }),
+        };
+    },
+    addInputRules() {
+        return [
+            new InputRule({
+                find: /^>\s*\[!(NOTE|TIP|WARNING|CAUTION)\]\s$/i,
+                handler: ({ state, range, match }) => {
+                    const kind = validCallout(match[1].toLowerCase());
+                    const $from = state.doc.resolve(range.from);
+                    if ($from.parent.type.name !== 'paragraph') return null;
+                    const start = $from.before();
+                    const end = $from.after();
+                    const p = state.schema.nodes.paragraph.create();
+                    const node = this.type.create({ kind }, p);
+                    state.tr.replaceWith(start, end, node).setSelection(TextSelection.create(state.tr.doc, start + 2));
+                },
+            }),
+        ];
+    },
+    addKeyboardShortcuts() {
+        return {
+            Backspace: ({ editor }) => {
+                const { $from, empty } = editor.state.selection;
+                if (!empty || $from.parentOffset !== 0) return false;
+                for (let d = $from.depth; d > 0; d--) {
+                    if ($from.node(d).type.name === 'callout') {
+                        const co = $from.node(d);
+                        if (co.childCount === 1 && !co.textContent.length) return editor.commands.lift('callout');
+                        break;
+                    }
+                }
+                return false;
+            },
+        };
+    },
+    addNodeView() {
+        return ({ node, getPos, editor }) => {
+            const dom = make('div', 'rte-callout');
+            dom.dataset.type = 'callout';
+            const iconEl = make('span', 'rte-callout-icon');
+            iconEl.contentEditable = 'false';
+            const body = make('div', 'rte-callout-body');
+            dom.append(iconEl, body);
+
+            let curNode = node;
+            let menu = null;
+            let openedAt = 0;
+            const onScroll = () => {
+                if (menu && Date.now() - openedAt > 150) close();
+            };
+            const close = () => {
+                if (menu) {
+                    menu.remove();
+                    menu = null;
+                }
+                iconEl.removeAttribute('aria-expanded');
+                document.removeEventListener('mousedown', onDocDown, true);
+                document.removeEventListener('keydown', onKey, true);
+                window.removeEventListener('scroll', onScroll, true);
+            };
+            const onDocDown = (e) => {
+                if (menu && !menu.contains(e.target) && !iconEl.contains(e.target)) close();
+            };
+            const onKey = (e) => {
+                if (menu && e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    close();
+                    editor.view.focus();
+                }
+            };
+            const draw = (n) => {
+                curNode = n;
+                const k = validCallout(n.attrs.kind);
+                dom.dataset.callout = k;
+                iconEl.innerHTML = calloutSvg(k, 18);
+                const info = CALLOUT_KINDS.find((x) => x.key === k) || CALLOUT_KINDS[0];
+                if (editor.isEditable) {
+                    iconEl.setAttribute('role', 'button');
+                    iconEl.tabIndex = 0;
+                    iconEl.title = `Callout: ${info.label} (click to change)`;
+                    iconEl.setAttribute('aria-label', `Change callout type (${info.label})`);
+                    iconEl.setAttribute('aria-haspopup', 'menu');
+                }
+            };
+            const openMenu = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!editor.isEditable) return;
+                if (menu) return close();
+                const ul = make('ul', 'rte-tbl-menu rte-callout-menu');
+                ul.setAttribute('role', 'menu');
+                ul.setAttribute('aria-label', 'Callout type');
+                const curKind = validCallout(curNode.attrs.kind);
+                for (const it of CALLOUT_KINDS) {
+                    const li = document.createElement('li');
+                    const b = make('button', 'rte-tbl-menu-item gap-2');
+                    b.type = 'button';
+                    b.setAttribute('role', 'menuitemradio');
+                    b.setAttribute('aria-checked', String(it.key === curKind));
+                    b.innerHTML = `<span class="rte-callout-opt-ico" data-callout="${it.key}">${calloutSvg(it.key, 15)}</span><span>${it.label}</span>` + (it.key === curKind ? `<span class="ml-auto text-fg-3">${icon('check', 13)}</span>` : '');
+                    b.addEventListener('mousedown', (ev) => ev.preventDefault());
+                    b.addEventListener('click', () => {
+                        const pos = typeof getPos === 'function' ? getPos() : null;
+                        close();
+                        if (pos != null) {
+                            const target = editor.state.doc.nodeAt(pos);
+                            if (target?.type.name === 'callout') {
+                                editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, null, { ...target.attrs, kind: it.key }));
+                            }
+                        }
+                        editor.view.focus();
+                    });
+                    li.append(b);
+                    ul.append(li);
+                }
+                document.body.append(ul);
+                const r = iconEl.getBoundingClientRect();
+                const mw = ul.offsetWidth || 168;
+                const mh = ul.offsetHeight || 152;
+                const left = Math.max(8, Math.min(r.left, innerWidth - mw - 8));
+                const top = r.bottom + mh + 12 > innerHeight ? Math.max(8, r.top - mh - 6) : r.bottom + 6;
+                Object.assign(ul.style, { left: left + 'px', top: top + 'px' });
+                menu = ul;
+                openedAt = Date.now();
+                iconEl.setAttribute('aria-expanded', 'true');
+                document.addEventListener('mousedown', onDocDown, true);
+                document.addEventListener('keydown', onKey, true);
+                window.addEventListener('scroll', onScroll, true);
+                ul.querySelector('button')?.focus({ preventScroll: true });
+            };
+            if (editor.isEditable) {
+                iconEl.addEventListener('mousedown', (e) => e.preventDefault());
+                iconEl.addEventListener('click', openMenu);
+                iconEl.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && openMenu(e));
+            }
+            draw(node);
+            return {
+                dom,
+                contentDOM: body,
+                stopEvent: (e) => iconEl.contains(e.target),
+                ignoreMutation: (m) => iconEl.contains(m.target) || m.target === dom,
+                update: (next) => {
+                    if (next.type.name !== 'callout') return false;
+                    draw(next);
+                    return true;
+                },
+                destroy: close,
+            };
+        };
+    },
+});
+
+// Bố cục 2-3 cột song song: chặn cột lồng cột và bảng rộng trong cột ở ngay tầng Schema
+const findAncestor = ($pos, name) => {
+    for (let d = $pos.depth; d > 0; d--) {
+        if ($pos.node(d).type.name === name) return { depth: d, pos: $pos.before(d), node: $pos.node(d) };
+    }
+    return null;
+};
+const Column = Node.create({
+    name: 'column',
+    content: '(paragraph | heading | bulletList | orderedList | taskList | blockquote | callout | codeBlock | image | horizontalRule | blockMath)+',
+    defining: true,
+    isolating: true,
+    parseHTML() {
+        return [{ tag: 'div[data-type="column"]' }];
+    },
+    renderHTML({ HTMLAttributes }) {
+        return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'column' }), 0];
+    },
+});
+const Columns = Node.create({
+    name: 'columns',
+    group: 'block',
+    content: 'column{2,3}',
+    defining: true,
+    isolating: true,
+    addAttributes() {
+        return {
+            cols: {
+                default: 2,
+                parseHTML: (el) => (Number(el.getAttribute('data-cols')) === 3 ? 3 : 2),
+                renderHTML: (a) => ({ 'data-cols': a.cols === 3 ? 3 : 2 }),
+            },
+        };
+    },
+    parseHTML() {
+        return [{ tag: 'div[data-type="columns"]' }];
+    },
+    renderHTML({ node, HTMLAttributes }) {
+        return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'columns', 'data-cols': node.childCount === 3 ? 3 : 2 }), 0];
+    },
+    addCommands() {
+        return {
+            insertColumns: (count = 2) => ({ state, tr, dispatch, commands }) => {
+                const n = count === 3 ? 3 : 2;
+                const { $from } = state.selection;
+                // Đang ở trong khối cột: đổi số cột thay vì lồng cột
+                if (findAncestor($from, 'columns')) return commands.setColumnCount(n);
+                const colType = state.schema.nodes.column;
+                const colsType = state.schema.nodes.columns;
+                const pType = state.schema.nodes.paragraph;
+                if (!colType || !colsType || !pType) return false;
+                const firstBlocks = $from.depth === 1 && $from.parent.type.name === 'paragraph' && $from.parent.content.size ? [$from.parent.copy($from.parent.content)] : [pType.create()];
+                const cols = [colType.create(null, firstBlocks)];
+                for (let i = 1; i < n; i++) cols.push(colType.create(null, [pType.create()]));
+                const node = colsType.create({ cols: n }, cols);
+                if (dispatch) {
+                    const start = $from.depth >= 1 ? $from.before(1) : $from.pos;
+                    const end = $from.depth >= 1 ? $from.after(1) : $from.pos;
+                    const replaceBlock = $from.depth === 1 && $from.parent.type.name === 'paragraph';
+                    if (replaceBlock) tr.replaceWith(start, end, node);
+                    else tr.insert(end, node);
+                    const focusPos = (replaceBlock ? start : end) + 3;
+                    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(focusPos, tr.doc.content.size))));
+                    dispatch(tr.scrollIntoView());
+                }
+                return true;
+            },
+            setColumnCount: (count) => ({ state, tr, dispatch }) => {
+                const n = count === 3 ? 3 : 2;
+                const found = findAncestor(state.selection.$from, 'columns');
+                if (!found) return false;
+                const { pos, node } = found;
+                if (node.childCount === n && node.attrs.cols === n) return true;
+                const colType = state.schema.nodes.column;
+                const pType = state.schema.nodes.paragraph;
+                const kids = [];
+                node.forEach((c) => kids.push(c));
+                if (n === 3 && kids.length === 2) {
+                    kids.push(colType.create(null, [pType.create()]));
+                } else if (n === 2 && kids.length === 3) {
+                    const extra = kids.pop();
+                    // Bảo toàn nội dung cột 3 bằng cách nối vào cuối cột 2 nếu cột 3 có nội dung thật
+                    const hasContent = extra.childCount > 1 || extra.firstChild?.type.name !== 'paragraph' || extra.textContent.trim().length > 0;
+                    if (hasContent) {
+                        const merged = [];
+                        kids[1].forEach((b) => merged.push(b));
+                        extra.forEach((b) => merged.push(b));
+                        kids[1] = colType.create(kids[1].attrs, Fragment.fromArray(merged));
+                    }
+                }
+                if (dispatch) {
+                    const next = node.type.create({ cols: n }, Fragment.fromArray(kids));
+                    tr.replaceWith(pos, pos + node.nodeSize, next);
+                    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(pos + 3, tr.doc.content.size))));
+                    dispatch(tr.scrollIntoView());
+                }
+                return true;
+            },
+            deleteCurrentColumn: () => ({ state, tr, dispatch }) => {
+                const colFound = findAncestor(state.selection.$from, 'column');
+                const colsFound = findAncestor(state.selection.$from, 'columns');
+                if (!colFound || !colsFound) return false;
+                const idx = state.selection.$from.index(colsFound.depth);
+                const kids = [];
+                colsFound.node.forEach((c, _o, i) => {
+                    if (i !== idx) kids.push(c);
+                });
+                if (dispatch) {
+                    if (kids.length <= 1) {
+                        // Còn 1 cột: tự bung nội dung cột còn lại thành khối cấp ngoài
+                        const blocks = [];
+                        kids[0]?.forEach((b) => blocks.push(b));
+                        const frag = Fragment.fromArray(blocks.length ? blocks : [state.schema.nodes.paragraph.create()]);
+                        tr.replaceWith(colsFound.pos, colsFound.pos + colsFound.node.nodeSize, frag);
+                        tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(colsFound.pos + 1, tr.doc.content.size))));
+                    } else {
+                        const next = colsFound.node.type.create({ cols: kids.length }, Fragment.fromArray(kids));
+                        tr.replaceWith(colsFound.pos, colsFound.pos + colsFound.node.nodeSize, next);
+                        tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(colsFound.pos + 3, tr.doc.content.size))));
+                    }
+                    dispatch(tr.scrollIntoView());
+                }
+                return true;
+            },
+            unwrapColumns: () => ({ state, tr, dispatch }) => {
+                const colsFound = findAncestor(state.selection.$from, 'columns');
+                if (!colsFound) return false;
+                const blocks = [];
+                colsFound.node.forEach((col) => {
+                    const empty = col.childCount === 1 && col.firstChild?.type.name === 'paragraph' && !col.textContent.length;
+                    if (!empty) col.forEach((b) => blocks.push(b));
+                });
+                if (!blocks.length) blocks.push(state.schema.nodes.paragraph.create());
+                if (dispatch) {
+                    tr.replaceWith(colsFound.pos, colsFound.pos + colsFound.node.nodeSize, Fragment.fromArray(blocks));
+                    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(colsFound.pos + 1, tr.doc.content.size))));
+                    dispatch(tr.scrollIntoView());
+                }
+                return true;
+            },
+            deleteColumns: () => ({ state, tr, dispatch }) => {
+                const colsFound = findAncestor(state.selection.$from, 'columns');
+                if (!colsFound) return false;
+                if (dispatch) {
+                    tr.delete(colsFound.pos, colsFound.pos + colsFound.node.nodeSize);
+                    dispatch(tr.scrollIntoView());
+                }
+                return true;
+            },
+        };
+    },
+    addKeyboardShortcuts() {
+        return {
+            Backspace: ({ editor }) => {
+                const { $from, empty } = editor.state.selection;
+                if (!empty || $from.parentOffset !== 0) return false;
+                const colsFound = findAncestor($from, 'columns');
+                if (!colsFound) return false;
+                // Nếu toàn bộ khối cột đều trống và con trỏ ở đầu cột 1 -> bung về đoạn văn thường
+                if ($from.index(colsFound.depth) === 0 && !colsFound.node.textContent.length) {
+                    return editor.commands.unwrapColumns();
+                }
+                return false;
+            },
+        };
+    },
+});
+
 // 2026-11-21: Markdown thành nội dung editor (JSON): marked ra HTML, đọc lại theo đúng các khối editor có. Link javascript: và
 // thẻ lạ (script, onclick...) bị bỏ ở bước này; HTML được đọc trong tài liệu tách rời nên không chạy gì.
 let mdExtensions = null;
 export function markdownDoc(text) {
-    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: true, cellMinWidth: 64 } }), InlineMath, BlockMath];
+    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, Callout, Column, Columns, TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: true, cellMinWidth: 64 }, tableCell: false, tableHeader: false }), CustomTableCell, CustomTableHeader, InlineMath, BlockMath];
     const doc = generateJSON(markdownHtml(text), mdExtensions);
     if (!doc.content?.length) doc.content = [{ type: 'paragraph' }];
     return doc;
@@ -1558,6 +2264,7 @@ export function createEditor(o) {
             });
     };
 
+    const isPageCanvas = !!o.element?.closest?.('[data-box-select]');
     const ed = new Editor({
         element: o.element,
         content: o.content,
@@ -1573,6 +2280,9 @@ export function createEditor(o) {
             Code.configure({ lowlight, defaultLanguage: 'plaintext', enableTabIndentation: true, tabSize: 2, pick: o.codeLang }),
             Highlight,
             Picture,
+            Callout,
+            Column,
+            Columns,
             // Ô bình luận như Asana: không có 6 chấm và nút + (o.handle === false); trang chỉ đọc không gắn tay nắm & điều khiển bảng
             ...(o.handle === false || o.editable === false ? [] : [DragHandle.configure({ plus, menu: o.blockMenu }), TableControls]),
             BoxSelect, // Page: kéo khung từ chỗ trống chọn nhiều khối (tự tắt nếu không có data-box-select)
@@ -1584,7 +2294,9 @@ export function createEditor(o) {
             CommentLook,
             TaskList,
             TaskItem.configure({ nested: true }),
-            TableKit.configure({ table: { resizable: true, cellMinWidth: 64 } }),
+            TableKit.configure({ table: { resizable: true, cellMinWidth: 64 }, tableCell: false, tableHeader: false }),
+            CustomTableCell,
+            CustomTableHeader,
             // 2026-11-24, như Asana: dòng trống đang gõ gợi ý theo loại khối ("Heading 1" cùng cỡ tiêu đề), không phải câu dài
             // (ô mô tả truyền hàm: gợi ý khác nhau khi đang gõ và khi không)
             Placeholder.configure({
@@ -1616,6 +2328,7 @@ export function createEditor(o) {
         ],
         editorProps: {
             attributes: { 'aria-label': o.label },
+            ...(isPageCanvas ? { scrollThreshold: { top: 64, bottom: 150, left: 0, right: 0 }, scrollMargin: { top: 64, bottom: 150, left: 0, right: 0 } } : {}),
             transformPastedHTML: katexPaste, // 2026-11-22: công thức đã vẽ (ChatGPT, web) thành nút công thức
             handleKeyDown: (view, e) => {
                 if (!o.submit || e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return false;

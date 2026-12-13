@@ -38,6 +38,13 @@ const md = new Marked({
     extensions: MATH,
     renderer: {
         checkbox: () => '',
+        blockquote(token) {
+            const body = this.parser.parse(token.tokens);
+            const m = /^<p>\[!(NOTE|TIP|WARNING|CAUTION)\](?:[ \t]*(?:<br\s*\/?>|\n)|[ \t]*<\/p>\n?)/i.exec(body);
+            if (!m) return `<blockquote>\n${body}</blockquote>\n`;
+            const rest = /<\/p>\n?$/.test(m[0]) ? body.slice(m[0].length) : '<p>' + body.slice(m[0].length);
+            return `<div data-type="callout" data-callout="${m[1].toLowerCase()}">${rest || '<p></p>'}</div>\n`;
+        },
         list(token) {
             if (!token.items.length || !token.items.every((i) => i.task)) return false; // false: marked vẽ như thường
             return '<ul data-type="taskList">' + token.items.map((i) => this.listitem(i)).join('') + '</ul>';
@@ -49,11 +56,18 @@ const md = new Marked({
     },
 });
 // Bỏ dòng trống marked thêm cuối khối code; ảnh đứng riêng một dòng là khối ảnh, không bọc trong đoạn (sinh đoạn trống)
+// Chuyển cặp chú thích <!-- columns --> / <!-- column --> / <!-- /columns --> về khối 2-3 cột cho Tiptap
 export const markdownHtml = (s) =>
     md
         .parse(noBom(s), { async: false })
         .replace(/\n<\/code><\/pre>/g, '</code></pre>')
-        .replace(/<p>(<img[^>]*>)<\/p>/g, '$1');
+        .replace(/<p>(<img[^>]*>)<\/p>/g, '$1')
+        .replace(/<!--\s*columns\s*-->([\s\S]*?)<!--\s*\/columns\s*-->/g, (_m, inner) => {
+            const rawCols = inner.split(/<!--\s*column\s*-->/).map((c) => c.trim()).filter((_, i) => i > 0);
+            if (rawCols.length < 2) return inner;
+            const cols = rawCols.length > 3 ? [rawCols[0], rawCols[1], rawCols.slice(2).join('\n')] : rawCols;
+            return `<div data-type="columns" data-cols="${cols.length}">${cols.map((c) => `<div data-type="column">${c || '<p></p>'}</div>`).join('')}</div>\n`;
+        });
 
 // Chữ dán vào có dáng Markdown? (một dấu * lẻ không tính, dễ nhầm với chữ thường)
 export const looksLikeMarkdown = (s) =>

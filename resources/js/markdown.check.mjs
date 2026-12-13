@@ -95,4 +95,35 @@ assert.ok(!pasteAsMarkdown(md, '<p>## Plan</p><p>- **a**</p>')); // trang web ch
 assert.ok(!pasteAsMarkdown(md, '<p class=MsoNormal><b>Plan</b></p>')); // Word
 assert.ok(!pasteAsMarkdown(md, '<div data-pm-slice="1 1 []"><h2>Plan</h2></div>')); // chính editor
 assert.ok(!pasteAsMarkdown('Just a sentence.') && !pasteAsMarkdown('giá $5 và $10'));
+// Callout 4 kiểu chuẩn GitHub Alert 2 chiều
+const calloutDoc = { type: 'doc', content: [{ type: 'callout', attrs: { kind: 'warning' }, content: [p(t('Check dates'))] }] };
+assert.equal(toMarkdown(calloutDoc), '> [!WARNING]\n> Check dates\n');
+assert.equal(markdownHtml('> [!TIP]\n> Fast shortcut'), '<div data-type="callout" data-callout="tip"><p>Fast shortcut</p>\n</div>\n');
+// Căn lề GFM trên bảng
+const alignedTbl = {
+    type: 'doc',
+    content: [{
+        type: 'table',
+        content: [
+            { type: 'tableRow', content: [{ type: 'tableHeader', attrs: { align: 'left' }, content: [p(t('L'))] }, { type: 'tableHeader', attrs: { align: 'center' }, content: [p(t('C'))] }, { type: 'tableHeader', attrs: { align: 'right' }, content: [p(t('R'))] }] },
+            { type: 'tableRow', content: [{ type: 'tableCell', content: [p(t('1'))] }, { type: 'tableCell', content: [p(t('2'))] }, { type: 'tableCell', content: [p(t('3'))] }] },
+        ],
+    }],
+};
+assert.equal(toMarkdown(alignedTbl), '| L | C | R |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |\n');
+// Bố cục 2 cột 2 chiều qua HTML comment ẩn
+const colsDoc = {
+    type: 'doc',
+    content: [{
+        type: 'columns',
+        attrs: { cols: 2 },
+        content: [
+            { type: 'column', content: [p(t('Left'))] },
+            { type: 'column', content: [p(t('Right'))] },
+        ],
+    }],
+};
+const colsMd = toMarkdown(colsDoc);
+assert.equal(colsMd, '<!-- columns -->\n\n<!-- column -->\n\nLeft\n\n<!-- column -->\n\nRight\n\n<!-- /columns -->\n');
+assert.match(markdownHtml(colsMd), /<div data-type="columns" data-cols="2"><div data-type="column"><p>Left<\/p><\/div><div data-type="column"><p>Right<\/p><\/div><\/div>/);
 console.log('markdown.check.mjs: ok');
