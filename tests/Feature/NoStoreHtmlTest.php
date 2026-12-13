@@ -6,23 +6,42 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Trang HTML gửi `no-store` để bấm back không hiện lại giao diện cũ trong cache; tệp `.ics` vẫn giữ cache riêng. */
+/**
+ * Trang HTML và JSON thuộc nhóm web gửi `Cache-Control: no-store` kèm `Vary: Accept` để Chrome
+ * không phục hồi tab bị discard/back bằng bản JSON cũ của cùng URL; tệp không phải HTML/JSON (CSV, `.ics`) giữ header riêng.
+ */
 class NoStoreHtmlTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_app_pages_are_not_stored(): void
+    public function test_app_pages_and_negotiated_json_are_not_stored_and_vary_on_accept(): void
     {
         $this->withoutVite();
-        $response = $this->actingAs(User::factory()->create())->get('/planner')->assertOk();
+        $user = User::factory()->create();
 
-        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $html = $this->actingAs($user)->get('/my-tasks')->assertOk();
+        $this->assertStringContainsString('no-store', (string) $html->headers->get('Cache-Control'));
+        $this->assertContains('Accept', $html->getVary());
+
+        $negotiatedJson = $this->actingAs($user)->getJson('/my-tasks')->assertOk();
+        $this->assertStringContainsString('no-store', (string) $negotiatedJson->headers->get('Cache-Control'));
+        $this->assertContains('Accept', $negotiatedJson->getVary());
+
+        $pureJson = $this->actingAs($user)->getJson('/search?q=a')->assertOk();
+        $this->assertStringContainsString('no-store', (string) $pureJson->headers->get('Cache-Control'));
+        $this->assertContains('Accept', $pureJson->getVary());
     }
 
-    public function test_json_responses_keep_their_headers(): void
+    public function test_non_html_and_non_json_responses_keep_their_headers(): void
     {
-        $response = $this->actingAs(User::factory()->create())->getJson('/search?q=a')->assertOk();
+        $user = User::factory()->create();
 
-        $this->assertStringNotContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $csv = $this->actingAs($user)->post('/tasks/export', [
+            'rows' => 'all',
+            'columns' => 'all',
+        ])->assertOk();
+
+        $this->assertStringStartsWith('text/csv', (string) $csv->headers->get('Content-Type'));
+        $this->assertStringNotContainsString('no-store', (string) $csv->headers->get('Cache-Control'));
     }
 }

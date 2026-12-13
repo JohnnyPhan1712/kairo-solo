@@ -78,6 +78,7 @@ export async function api(method, url, body) {
     const form = body instanceof FormData;
     const res = await fetch(url, {
         method,
+        cache: 'no-store',
         keepalive: keep && !form,
         headers: { ...(form ? {} : { 'Content-Type': 'application/json' }), Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content },
         body: body === undefined ? undefined : form ? body : JSON.stringify(body),

@@ -116,7 +116,7 @@ Chủ dự án, Biên tập, Bình luận (Commenter), Chỉ xem là **vai trò*
 |---|---|---|
 | NFR01 | Bảo mật – xác thực | Mật khẩu băm (bcrypt/argon2 của Laravel); session an toàn; đăng xuất hủy session |
 | NFR02 | Bảo mật – phân quyền | Policy ở máy chủ cho mọi thao tác trên việc, dự án, nguồn lịch; kiểm thử bằng tài khoản không đủ quyền |
-| NFR03 | Bảo mật – đầu vào | Validation ở máy chủ; Eloquent/query binding chống SQL injection; Blade escape chống XSS; CSRF token cho mọi thao tác thay đổi dữ liệu, kể cả gọi bằng JS; trang HTML gửi `Cache-Control: no-store` (middleware `NoStoreHtml`) |
+| NFR03 | Bảo mật – đầu vào | Validation ở máy chủ; Eloquent/query binding chống SQL injection; Blade escape chống XSS; CSRF token cho mọi thao tác thay đổi dữ liệu, kể cả gọi bằng JS; phản hồi HTML và JSON thuộc nhóm `web` gửi `Cache-Control: no-store, private` kèm `Vary: Accept` (middleware `NoStoreHtml`) và `api()` gửi `cache: 'no-store'` |
 | NFR04 | Bảo mật – tải link ngoài | Chỉ `http`/`https`; chặn địa chỉ nội bộ và loopback (SSRF), kể cả khi bị chuyển hướng; chờ tối đa ≈10 giây, ≈5 MB; nội dung phải bắt đầu bằng `BEGIN:VCALENDAR` |
 | NFR05 | Bảo mật – bí mật | Link `.ics`, token Google, token link iCal lịch kế hoạch mã hóa khi lưu; giao diện, lỗi, log chỉ hiện tên máy chủ, không hiện đường dẫn hay mã; token địa chỉ email ngẫu nhiên; webhook email xác thực chữ ký, từ chối `timestamp` cũ và `token` đã dùng; không đưa secret vào repository |
 | NFR06 | Thời gian | Lưu UTC, hiển thị theo múi giờ người dùng; sự kiện cả ngày và sự kiện lặp xử lý đúng trong khoảng đang xem (mở rộng luật lặp ở máy chủ, bỏ `EXDATE` và `STATUS:CANCELLED`, áp `RECURRENCE-ID`) |
