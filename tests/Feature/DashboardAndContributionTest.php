@@ -119,6 +119,79 @@ class DashboardAndContributionTest extends TestCase
         $this->assertSame([$doneRecent->id, $archivedDone->id], $res['completed_7d']);
     }
 
+    public function test_my_tasks_dashboard_and_state_return_overall_project_progress_and_due_dates(): void
+    {
+        $projects = app(ProjectService::class);
+        $this->project->update(['due_date' => '2026-12-20', 'status' => 'on_track']);
+
+        // Dự án sắp đến hạn trước, người dùng không được giao việc nào nhưng vẫn hiện tiến độ tổng thể cả dự án
+        $early = $projects->create($this->owner, 'Beta Release');
+        $early->members()->create(['user_id' => $this->editor->id, 'role' => ProjectMember::EDITOR]);
+        $early->update(['due_date' => '2026-12-10', 'status' => 'at_risk']);
+
+        // Hai dự án không có hạn để kiểm tra xếp sau dự án có hạn và sắp theo tên không phân biệt hoa thường
+        $noDateZ = $projects->create($this->editor, 'zeta');
+        $noDateA = $projects->create($this->editor, 'Alpha Empty');
+
+        // Dự án đã lưu trữ phải bị loại khỏi dashboard.projects (nhưng vẫn có trong state.projects với archived = true)
+        $archived = $projects->create($this->editor, 'Archived Project');
+        $archived->update(['due_date' => '2026-12-01', 'archived_at' => now()]);
+        $archived->tasks()->create(['creator_id' => $this->editor->id, 'title' => 'Archived task', 'status' => Task::TODO]);
+
+        // Dự án Alpha ($this->project): 1 việc xong của owner, 1 việc xong của editor, 1 việc mở chưa giao (tổng 2/3 = 67%),
+        // kèm 1 việc con xong, 1 mốc xong và 1 việc đã xóa mềm (đều không tính vào tiến độ tổng thể)
+        $pTop = $this->project->tasks()->create(['creator_id' => $this->owner->id, 'assignee_id' => $this->owner->id, 'title' => 'Owner done', 'status' => Task::DONE]);
+        $this->project->tasks()->create(['creator_id' => $this->editor->id, 'assignee_id' => $this->editor->id, 'title' => 'Editor done', 'status' => Task::DONE]);
+        $this->project->tasks()->create(['creator_id' => $this->owner->id, 'title' => 'Unassigned open', 'status' => Task::TODO]);
+        $this->project->tasks()->create(['creator_id' => $this->editor->id, 'parent_id' => $pTop->id, 'title' => 'Subtask excluded', 'status' => Task::DONE]);
+        $this->project->tasks()->create(['creator_id' => $this->editor->id, 'title' => 'Milestone excluded', 'is_milestone' => true, 'status' => Task::DONE]);
+        $deleted = $this->project->tasks()->create(['creator_id' => $this->editor->id, 'title' => 'Deleted excluded', 'status' => Task::TODO]);
+        app(TaskService::class)->delete($deleted);
+
+        // Dự án Beta ($early): chỉ toàn việc của owner (editor có 0 việc) -> 1/2 = 50%
+        $early->tasks()->create(['creator_id' => $this->owner->id, 'assignee_id' => $this->owner->id, 'title' => 'Team done', 'status' => Task::DONE]);
+        $early->tasks()->create(['creator_id' => $this->owner->id, 'assignee_id' => $this->owner->id, 'title' => 'Team open', 'status' => Task::TODO]);
+
+        // Dự án zeta: 1/1 = 100%, status complete
+        $noDateZ->update(['status' => 'complete']);
+        $noDateZ->tasks()->create(['creator_id' => $this->editor->id, 'title' => 'Done solo', 'status' => Task::DONE]);
+
+        $this->actingAs($this->editor);
+
+        $dash = $this->getJson('/dashboard')->assertOk()->json();
+        $this->assertSame(
+            [$early->id, $this->project->id, $noDateA->id, $noDateZ->id],
+            array_column($dash['projects'], 'id'),
+        );
+        $this->assertSame([
+            ['id' => $early->id, 'name' => 'Beta Release', 'status' => 'at_risk', 'due_date' => '2026-12-10', 'done' => 1, 'total' => 2, 'pct' => 50],
+            ['id' => $this->project->id, 'name' => '=Project Alpha', 'status' => 'on_track', 'due_date' => '2026-12-20', 'done' => 2, 'total' => 3, 'pct' => 67],
+            ['id' => $noDateA->id, 'name' => 'Alpha Empty', 'status' => null, 'due_date' => null, 'done' => 0, 'total' => 0, 'pct' => 0],
+            ['id' => $noDateZ->id, 'name' => 'zeta', 'status' => 'complete', 'due_date' => null, 'done' => 1, 'total' => 1, 'pct' => 100],
+        ], $dash['projects']);
+
+        // GET /my-tasks JSON (MyTasksService::state) có due, status, tasksDone, tasksTotal khớp CSDL
+        $stateProjects = collect($this->getJson('/my-tasks')->assertOk()->json('projects'))->keyBy('code');
+        $this->assertSame('on_track', $stateProjects[(string) $this->project->id]['status']);
+        $this->assertSame('2026-12-20', $stateProjects[(string) $this->project->id]['due']);
+        $this->assertSame(2, $stateProjects[(string) $this->project->id]['tasksDone']);
+        $this->assertSame(3, $stateProjects[(string) $this->project->id]['tasksTotal']);
+
+        $this->assertSame('at_risk', $stateProjects[(string) $early->id]['status']);
+        $this->assertSame('2026-12-10', $stateProjects[(string) $early->id]['due']);
+        $this->assertSame(1, $stateProjects[(string) $early->id]['tasksDone']);
+        $this->assertSame(2, $stateProjects[(string) $early->id]['tasksTotal']);
+
+        $this->assertNull($stateProjects[(string) $noDateA->id]['due']);
+        $this->assertSame(0, $stateProjects[(string) $noDateA->id]['tasksDone']);
+        $this->assertSame(0, $stateProjects[(string) $noDateA->id]['tasksTotal']);
+
+        $this->assertTrue($stateProjects[(string) $archived->id]['archived']);
+        $this->assertSame('2026-12-01', $stateProjects[(string) $archived->id]['due']);
+        $this->assertSame(0, $stateProjects[(string) $archived->id]['tasksDone']);
+        $this->assertSame(1, $stateProjects[(string) $archived->id]['tasksTotal']);
+    }
+
     public function test_project_dashboard_and_contribution_counts_updates_comments_story_points_and_former_members(): void
     {
         $spField = $this->project->fields()->where('system_key', Field::POINTS)->sole();

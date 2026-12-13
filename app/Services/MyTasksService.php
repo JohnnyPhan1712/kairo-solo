@@ -74,7 +74,14 @@ class MyTasksService
         $tasks = Task::whereIn('id', $mine->merge($linked)->merge($family)->unique())->with('project')->withCount('comments')->get()
             ->filter(fn ($t) => $user->can('view', $t));
 
-        $projects = $user->projects()->with(['users:id,name,email', 'attachments.creator:id,name'])->orderBy('name')->get();
+        $projectsQuery = $user->projects()->with(['users:id,name,email', 'attachments.creator:id,name']);
+        if (! $now) {
+            $projectsQuery->withCount([
+                'tasks as work_total_count' => fn ($q) => $q->whereNull('parent_id')->where('is_milestone', false),
+                'tasks as work_done_count' => fn ($q) => $q->whereNull('parent_id')->where('is_milestone', false)->where('status', Task::DONE),
+            ]);
+        }
+        $projects = $projectsQuery->orderBy('name')->get();
         // P1: không nạp nội dung page (tải khi mở, GET /pages/{id}), chỉ đoạn trích cho thẻ Documents
         $pages = Page::where(fn ($q) => $q->where('user_id', $user->id)->orWhereIn('project_id', $projects->pluck('id')))
             ->whereDoesntHave('meeting')
@@ -105,6 +112,10 @@ class MyTasksService
                 'timeTracking' => $p->time_tracking, // BR07.01
                 'columns' => $this->columnAccess($p, $user), // Đợt 20: Field access của Assignee, Due date
                 'archived' => (bool) $p->archived_at,
+                'status' => $p->status,
+                'due' => $p->due_date?->toDateString(),
+                'tasksDone' => (int) ($p->work_done_count ?? 0),
+                'tasksTotal' => (int) ($p->work_total_count ?? 0),
                 'members' => $p->users->map(fn ($u) => $people[$u->id])->values(),
                 'readers' => $p->users->whereNotIn('pivot.role', ProjectMember::WORKERS)->map(fn ($u) => $people[$u->id])->values(), // không giao việc được
                 'former' => $p->id === $project?->id ? $contrib['users']->map(fn ($u) => $people[$u->id])->values()->all() : [],
@@ -328,6 +339,32 @@ class MyTasksService
             return $blocks->isNotEmpty() && $blocks->every(fn ($b) => $b->end_at->lte($now));
         });
 
+        $projects = $user->projects()
+            ->whereNull('projects.archived_at')
+            ->withCount([
+                'tasks as work_total_count' => fn ($q) => $q->whereNull('parent_id')->where('is_milestone', false),
+                'tasks as work_done_count' => fn ($q) => $q->whereNull('parent_id')->where('is_milestone', false)->where('status', Task::DONE),
+            ])
+            ->get()
+            ->map(function (Project $p) {
+                $done = (int) $p->work_done_count;
+                $total = (int) $p->work_total_count;
+
+                return [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'status' => $p->status,
+                    'due_date' => $p->due_date?->toDateString(),
+                    'done' => $done,
+                    'total' => $total,
+                    'pct' => $total ? (int) round(($done / $total) * 100) : 0,
+                ];
+            })
+            ->sort(fn (array $a, array $b) => ($a['due_date'] ?? '9999-99-99') <=> ($b['due_date'] ?? '9999-99-99')
+                ?: strcmp(mb_strtolower($a['name']), mb_strtolower($b['name'])))
+            ->values()
+            ->all();
+
         return [
             'cards' => [
                 'overdue' => $open->filter($isOverdue)->pluck('id')->values()->all(),
@@ -335,6 +372,7 @@ class MyTasksService
                 'missed_blocks' => $missed->pluck('id')->values()->all(),
                 'completed_7d' => $work->filter(fn (Task $t) => $t->status === Task::DONE && $t->completed_at && $t->completed_at->copy()->timezone($user->timezone)->toDateString() >= $from6d)->pluck('id')->values()->all(),
             ],
+            'projects' => $projects,
         ];
     }
 }

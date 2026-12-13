@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Chủ dự án chỉ lưu ở project_members.role = owner (BR03.01).
  *
  * @property-read int $route_color
+ * @property-read int|null $work_total_count
+ * @property-read int|null $work_done_count
  */
 #[Fillable(['name', 'color', 'status', 'description', 'due_date', 'archived_at', 'dependency_shift', 'work_days', 'time_tracking', 'doc_categories', 'column_access'])]
 class Project extends Model

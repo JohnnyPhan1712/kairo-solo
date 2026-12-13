@@ -222,39 +222,68 @@
                     </div>
                 </template>
 
-                {{-- MY TASKS: where I am falling behind. Incomplete work per project and per section, then the days I completed
-                     things. Only built-in properties: the Dashboard cannot be set up, so no field people add. --}}
+                {{-- MY TASKS: where I am falling behind. Active projects' overall progress and due dates, incomplete work
+                     per section, then the days I completed things. Only built-in properties: no custom fields. --}}
                 <template x-if="mode === 'my'">
                     <div class="flex flex-col gap-4">
                         <div class="grid gap-4 xl:grid-cols-2">
-                            @foreach (['tabData.dashByProject' => ['Incomplete tasks by project', 'Tasks of mine still to do. Only me: tasks in no project.', 'dash-proj'], 'tabData.dashSectionBars' => ['Incomplete tasks by section', 'Tasks of mine still to do, by their section in My tasks.', 'dash-sec']] as $rows => [$title, $text, $id])
-                                    <section class="{{ $card }} p-5" aria-labelledby="{{ $id }}" x-data="{ all: false }">
-                                        <h2 id="{{ $id }}" class="{{ $head }}">{{ $title }}</h2>
-                                        <p class="{{ $sub }}">{{ $text }}</p>
-                                        <ul class="mt-4 flex flex-col gap-0.5">
-                                            <template x-for="r in {{ $rows === 'tabData.dashByProject' ? '(all ? tabData.dashByProject : tabData.dashByProject.slice(0, 8))' : $rows }}" :key="r.key || '_none'">
-                                                <li>
-                                                    <button type="button" class="group grid w-full grid-cols-[12rem_minmax(0,1fr)] max-md:grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent"
-                                                            :disabled="!r.list.length" @click="openDrill('Incomplete: ' + r.label, r.list)" :aria-label="r.label + ': ' + r.list.length + ' incomplete' + (r.list.length ? '. Show them' : '')">
-                                                        <span class="flex min-w-0 items-center gap-2 text-[13px]">
-                                                            <span x-show="r.color" class="dot-route shrink-0" :data-route="r.color"></span>
-                                                            <x-icon name="lock" :size="13" class="text-fg-3" x-show="r.lock" />
-                                                            <span class="truncate" :class="!r.key && !r.lock && 'text-fg-3'" x-text="r.label"></span>
-                                                        </span>
-                                                        <span class="flex min-w-0 items-center gap-2">
-                                                            <span class="dash-grow-x h-2.5 rounded-full bg-accent group-hover:bg-accent-text" :style="{ width: 'calc((100% - 2.5rem) * ' + r.w / 100 + ')' }"></span>
-                                                            <span class="text-[12px] num" :class="r.list.length ? 'text-fg-2' : 'text-fg-3'" x-text="r.list.length"></span>
-                                                        </span>
-                                                    </button>
-                                                </li>
-                                            </template>
-                                        </ul>
-                                        @if ($rows === 'tabData.dashByProject')
-                                            <p x-show="!tabData.dashByProject.length" class="px-2 py-1.5 text-[13px] text-fg-3">Nothing left to do.</p>
-                                            <button type="button" x-show="tabData.dashByProject.length > 8" class="mt-1 ml-1 {{ $link }} text-[12px] text-accent-text" @click="all = !all" :aria-expanded="all" x-text="all ? 'Show less' : 'Show ' + (tabData.dashByProject.length - 8) + ' more'"></button>
-                                        @endif
-                                    </section>
-                            @endforeach
+                            <section class="{{ $card }} p-5" aria-labelledby="dash-proj" x-data="{ all: false }">
+                                <h2 id="dash-proj" class="{{ $head }}">Project progress</h2>
+                                <p class="{{ $sub }}">Completion and due date of your active projects.</p>
+                                <div x-show="tabData.dashProjects.length" class="mt-4 grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_6.5rem] items-center gap-3 border-b border-line px-2 pb-1.5 text-[11px] font-semibold text-fg-3 max-md:hidden" aria-hidden="true">
+                                    <span>Project</span>
+                                    <span>Progress</span>
+                                    <span class="text-right">Due date</span>
+                                </div>
+                                <ul x-show="tabData.dashProjects.length" class="mt-1 flex flex-col gap-0.5 max-md:mt-3 max-md:gap-1">
+                                    <template x-for="r in (all ? tabData.dashProjects : tabData.dashProjects.slice(0, 8))" :key="r.code">
+                                        <li>
+                                            <a :href="'{{ url('/projects') }}/' + r.code" :title="r.total ? r.done + ' of ' + r.total + ' tasks completed' : 'No tasks yet'"
+                                               class="group grid w-full grid-cols-[minmax(0,11rem)_minmax(0,1fr)_6.5rem] max-md:grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 max-md:gap-y-1.5 rounded-md px-2 py-1.5 max-md:py-2 text-left transition-colors hover:bg-hover">
+                                                <span class="flex min-w-0 items-center gap-2 text-[13px]">
+                                                    <span class="dot-route shrink-0" :data-route="r.color"></span>
+                                                    <span class="truncate group-hover:text-accent-text" x-text="r.name"></span>
+                                                </span>
+                                                <span class="flex min-w-0 items-center gap-2 max-md:order-3 max-md:col-span-2">
+                                                    <span class="h-2 flex-1 overflow-hidden rounded-full bg-hover group-hover:bg-line" aria-hidden="true">
+                                                        <span class="dash-grow-x block h-full rounded-full transition-[width] duration-300" :class="r.allDone ? 'bg-ok' : 'bg-accent'" :style="{ width: r.pct + '%' }"></span>
+                                                    </span>
+                                                    <span class="w-9 shrink-0 text-right text-[12px] num" :class="r.allDone ? 'font-semibold text-ok' : r.total ? 'text-fg-2' : 'text-fg-3'" x-text="r.pct + '%'"></span>
+                                                    <span class="sr-only" x-text="r.total ? ', ' + r.done + ' of ' + r.total + ' tasks completed' : ', no tasks yet'"></span>
+                                                </span>
+                                                <span class="inline-flex items-center justify-end gap-1 whitespace-nowrap text-[12px] num max-md:order-2" :class="r.overdue ? 'font-medium text-danger' : r.due ? 'text-fg-2' : 'text-fg-3'">
+                                                    <x-icon name="circle-alert" :size="13" x-show="r.overdue" class="shrink-0" />
+                                                    <span class="sr-only" x-show="r.overdue">Overdue, </span>
+                                                    <span x-text="r.due ? $store.tasks.relDue(r.due) : 'No date'"></span>
+                                                </span>
+                                            </a>
+                                        </li>
+                                    </template>
+                                </ul>
+                                <p x-show="!tabData.dashProjects.length" class="mt-4 px-2 py-1.5 text-[13px] text-fg-3">No active projects yet. <a href="{{ route('projects.create') }}" class="{{ $link }} text-accent-text">New project</a></p>
+                                <button type="button" x-show="tabData.dashProjects.length > 8" class="mt-1 ml-1 {{ $link }} text-[12px] text-accent-text" @click="all = !all" :aria-expanded="all" x-text="all ? 'Show less' : 'Show ' + (tabData.dashProjects.length - 8) + ' more'"></button>
+                            </section>
+
+                            <section class="{{ $card }} p-5" aria-labelledby="dash-sec">
+                                <h2 id="dash-sec" class="{{ $head }}">Incomplete tasks by section</h2>
+                                <p class="{{ $sub }}">Tasks of mine still to do, by their section in My tasks.</p>
+                                <ul class="mt-4 flex flex-col gap-0.5">
+                                    <template x-for="r in tabData.dashSectionBars" :key="r.key || '_none'">
+                                        <li>
+                                            <button type="button" class="group grid w-full grid-cols-[12rem_minmax(0,1fr)] max-md:grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent"
+                                                    :disabled="!r.list.length" @click="openDrill('Incomplete: ' + r.label, r.list)" :aria-label="r.label + ': ' + r.list.length + ' incomplete' + (r.list.length ? '. Show them' : '')">
+                                                <span class="flex min-w-0 items-center gap-2 text-[13px]">
+                                                    <span class="truncate" :class="!r.key && 'text-fg-3'" x-text="r.label"></span>
+                                                </span>
+                                                <span class="flex min-w-0 items-center gap-2">
+                                                    <span class="dash-grow-x h-2.5 rounded-full bg-accent group-hover:bg-accent-text" :style="{ width: 'calc((100% - 2.5rem) * ' + r.w / 100 + ')' }"></span>
+                                                    <span class="text-[12px] num" :class="r.list.length ? 'text-fg-2' : 'text-fg-3'" x-text="r.list.length"></span>
+                                                </span>
+                                            </button>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </section>
                         </div>
 
                         <div class="grid gap-4" x-data="dashDaily()" :class="showTime && 'xl:grid-cols-2'">
