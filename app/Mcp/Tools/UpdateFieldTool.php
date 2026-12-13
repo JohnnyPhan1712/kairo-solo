@@ -46,8 +46,9 @@ class UpdateFieldTool extends KairoTool
         if (! $hasChange) {
             throw ValidationException::withMessages(['field_id' => 'Provide at least one change (name, format, options, add_options, or option_order).']);
         }
-        if (isset($in['options']) && (isset($in['add_options']) || isset($in['option_order']))) {
-            throw ValidationException::withMessages(['options' => 'Use either options (full list) or add_options / option_order, not both.']);
+        $optionModes = (int) isset($in['options']) + (int) isset($in['add_options']) + (int) isset($in['option_order']);
+        if ($optionModes > 1) {
+            throw ValidationException::withMessages(['options' => 'Use only one of options, add_options, or option_order per call.']);
         }
 
         // Tìm field mà không lộ tồn tại nếu người dùng không thuộc dự án / không sở hữu field cá nhân (BR14.02)
@@ -65,6 +66,12 @@ class UpdateFieldTool extends KairoTool
         try {
             $batch = $audit->batch(function () use ($fields, $field, $in) {
                 $update = array_intersect_key($in, array_flip(['name', 'format', 'options']));
+                if (isset($update['options']) && isset($in['version'])) {
+                    $locked = Field::lockForUpdate()->findOrFail($field->id);
+                    if ($in['version'] !== $locked->version()) {
+                        throw ValidationException::withMessages(['version' => 'Someone else changed these options. Refresh with get_project and try again.']);
+                    }
+                }
                 if ($update !== []) {
                     $fields->update($field, $update);
                 }

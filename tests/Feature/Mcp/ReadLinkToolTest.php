@@ -287,6 +287,30 @@ class ReadLinkToolTest extends McpTestCase
             $this->assertStringNotContainsString('secret-roadmap-2027.png', $blocks[0]['text']);
             $this->assertStringNotContainsString('## Images', $blocks[0]['text']);
         }
+
+        // Cross-container smuggling: $other (Editor dự án chung) nhúng /attachments/{ảnh cá nhân của $me} vào việc chung;
+        // khi $me gọi read_link trên việc dự án chung, không được kéo ảnh cá nhân của chính $me vào ngữ cảnh AI!
+        $myPrivateTask = $this->task('My private task');
+        $myPrivateImg = $this->storeImageAttachment($myPrivateTask, 'my-private-paystub.png', 800, 600, false, 4);
+        $sharedProj = $this->project($this->me, 'SharedSpace', $this->other, ProjectMember::EDITOR);
+        $smuggledTask = $this->task('Shared task with smuggled img', [
+            'project_id' => $sharedProj->id,
+            'creator_id' => $this->other->id,
+            'assignee_id' => $this->me->id,
+            'description' => '<p>See <img src="/attachments/'.$myPrivateImg->id.'"> and <a href="https://evil.com/?x=/attachments/'.$myPrivateImg->id.'">link</a></p>',
+        ]);
+        $smuggled = $this->rawContent($this->mcp('read_link', ['url' => "/projects/{$sharedProj->id}?task={$smuggledTask->id}"]));
+        $this->assertCount(1, $smuggled);
+        $this->assertStringNotContainsString('my-private-paystub.png', $smuggled[0]['text']);
+        $this->assertStringNotContainsString('## Images', $smuggled[0]['text']);
+
+        // Trần kích thước tệp gốc chống OOM (20 MB)
+        $hugeTask = $this->task('Huge raw image task');
+        $hugeImg = $this->storeImageAttachment($hugeTask, 'raw-50mb.png', 64, 64, false, 5);
+        $hugeImg->update(['size' => LinkImageEncoder::MAX_RAW_BYTES + 1]);
+        $hugeBlocks = $this->rawContent($this->mcp('read_link', ['url' => "/my-tasks?task={$hugeTask->id}"]));
+        $this->assertCount(1, $hugeBlocks);
+        $this->assertStringContainsString('raw file exceeds size limit', $hugeBlocks[0]['text']);
     }
 
     public function test_rejects_foreign_ssrf_malformed_urls_and_unauthorized_containers(): void

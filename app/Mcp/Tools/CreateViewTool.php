@@ -13,6 +13,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 #[Name('create_view')]
 #[Description('Create a new view tab in a project (requires Editor or Owner on an unarchived project). Supports list, board, timeline (Gantt), calendar, page, documents, dashboard, messages, embed, meetings, timesheets, overview, workload; enforces BR04.01 single-instance rules and ViewService config rules. Returns the created view, updated tabs list, and tabs_version.')]
@@ -36,7 +37,10 @@ class CreateViewTool extends KairoTool
         }
 
         $config = $in['config'] ?? [];
-        if ($in['type'] === 'page' && isset($config['page'])) {
+        if ($in['type'] === 'page') {
+            if (empty($config['page'])) {
+                throw ValidationException::withMessages(['config.page' => 'Page views require config.page (a page id in this project).']);
+            }
             $page = $this->findPage((int) $config['page'], $user);
             if ($page->project_id !== $project->id) {
                 throw ValidationException::withMessages(['config.page' => 'Page must belong to this project.']);
@@ -57,7 +61,11 @@ class CreateViewTool extends KairoTool
         ], $in['after'] ?? null);
 
         if (! empty($in['is_default'])) {
-            $saved = $views->update($project, $key, ['default' => true]);
+            try {
+                $saved = $views->update($project, $key, ['default' => true]);
+            } catch (HttpExceptionInterface $e) {
+                throw ValidationException::withMessages(['is_default' => $e->getMessage() ?: ViewService::STALE]);
+            }
         }
 
         $created = $saved->first(fn (View $v) => ViewService::key($v) === $key);

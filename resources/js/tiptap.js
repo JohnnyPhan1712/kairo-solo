@@ -1211,12 +1211,27 @@ const TableControls = Extension.create({
                     const duplicateRow = (tablePos, rIdx) => {
                         const tableNode = view.state.doc.nodeAt(tablePos);
                         if (!tableNode || tableNode.type.name !== 'table' || rIdx < 0 || rIdx >= tableNode.childCount) return;
+                        const map = TableMap.get(tableNode);
+                        // Nếu có ô gộp dọc (rowspan > 1) xuyên ranh giới hàng rIdx -> rIdx+1, giao cho prosemirror-tables thêm hàng chuẩn rồi chép nội dung ô
+                        const crosses =
+                            rIdx + 1 < map.height &&
+                            Array.from({ length: map.width }, (_, c) => map.map[rIdx * map.width + c] === map.map[(rIdx + 1) * map.width + c]).some(Boolean);
+                        if (crosses) {
+                            if (focusLogicalCell(tablePos, rIdx, 0)) editor.chain().focus().addRowAfter().run();
+                            return;
+                        }
                         const rowNode = tableNode.child(rIdx);
+                        const seen = new Set();
                         const cells = [];
-                        rowNode.forEach((cell) => {
+                        for (let c = 0; c < map.width; c++) {
+                            const off = map.map[rIdx * map.width + c];
+                            if (seen.has(off)) continue;
+                            seen.add(off);
+                            const cell = tableNode.nodeAt(off);
+                            if (!cell) continue;
                             const attrs = cell.attrs.rowspan > 1 ? { ...cell.attrs, rowspan: 1 } : cell.attrs;
                             cells.push(cell.type.create(attrs, cell.content));
-                        });
+                        }
                         const copy = rowNode.type.create(rowNode.attrs, Fragment.fromArray(cells));
                         let insertPos = tablePos + 1;
                         for (let i = 0; i <= rIdx; i++) insertPos += tableNode.child(i).nodeSize;
@@ -1232,21 +1247,34 @@ const TableControls = Extension.create({
                         const map = TableMap.get(tableNode);
                         if (cIdx < 0 || cIdx >= map.width) return;
                         const newRows = [];
+                        let rowRel = 0;
                         for (let r = 0; r < tableNode.childCount; r++) {
                             const row = tableNode.child(r);
                             const cells = [];
-                            let col = 0;
+                            let cellRel = rowRel + 1;
                             row.forEach((cell) => {
-                                const span = cell.attrs.colspan || 1;
-                                cells.push(cell);
-                                if (cIdx >= col && cIdx < col + span) {
-                                    const sub = cIdx - col;
-                                    const w = Array.isArray(cell.attrs.colwidth) ? [cell.attrs.colwidth[sub] ?? cell.attrs.colwidth[0]] : null;
-                                    cells.push(cell.type.create({ ...cell.attrs, colspan: 1, rowspan: 1, colwidth: w }, cell.content));
+                                const rect = map.findCell(cellRel);
+                                const covers = rect.left <= cIdx && cIdx < rect.right;
+                                const spansAcross = covers && cIdx + 1 < rect.right;
+                                if (spansAcross) {
+                                    // Ô gộp ngang đi xuyên qua vết cắt cIdx -> cIdx+1: tăng colspan thêm 1 để giữ vững cấu trúc lưới
+                                    const cw = Array.isArray(cell.attrs.colwidth)
+                                        ? [...cell.attrs.colwidth.slice(0, cIdx - rect.left + 1), cell.attrs.colwidth[cIdx - rect.left] ?? cell.attrs.colwidth[0], ...cell.attrs.colwidth.slice(cIdx - rect.left + 1)]
+                                        : null;
+                                    cells.push(cell.type.create({ ...cell.attrs, colspan: (cell.attrs.colspan || 1) + 1, colwidth: cw }, cell.content));
+                                } else {
+                                    cells.push(cell);
+                                    if (covers) {
+                                        const sub = cIdx - rect.left;
+                                        const w = Array.isArray(cell.attrs.colwidth) ? [cell.attrs.colwidth[sub] ?? cell.attrs.colwidth[0]] : null;
+                                        // Giữ nguyên rowspan của ô gốc để bản sao khớp trọn các hàng bên dưới trong 1 giao dịch nguyên tử
+                                        cells.push(cell.type.create({ ...cell.attrs, colspan: 1, colwidth: w }, cell.content));
+                                    }
                                 }
-                                col += span;
+                                cellRel += cell.nodeSize;
                             });
                             newRows.push(row.type.create(row.attrs, Fragment.fromArray(cells)));
+                            rowRel += row.nodeSize;
                         }
                         const nextTable = tableNode.type.create(tableNode.attrs, Fragment.fromArray(newRows));
                         const tr = view.state.tr.replaceWith(tablePos, tablePos + tableNode.nodeSize, nextTable);
@@ -1254,6 +1282,7 @@ const TableControls = Extension.create({
                         view.focus();
                     };
 
+                    let menuRaf = 0;
                     const openMenu = (kind, anchor) => {
                         if (!cur) return;
                         if (menuEl && menuKind === kind) return closeMenu();
@@ -1303,7 +1332,9 @@ const TableControls = Extension.create({
                             b.addEventListener('click', () => {
                                 closeMenu();
                                 it.run();
-                                requestAnimationFrame(() => {
+                                cancelAnimationFrame(menuRaf);
+                                menuRaf = requestAnimationFrame(() => {
+                                    if (editor.isDestroyed) return;
                                     const next = resolveFromSelection();
                                     if (next) {
                                         cur = next;
@@ -1421,6 +1452,7 @@ const TableControls = Extension.create({
                             }
                         },
                         destroy() {
+                            cancelAnimationFrame(menuRaf);
                             cancelHide();
                             closeMenu();
                             host.removeEventListener('mousemove', onMove);

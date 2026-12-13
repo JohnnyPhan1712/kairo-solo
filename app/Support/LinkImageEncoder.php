@@ -22,7 +22,9 @@ class LinkImageEncoder
 
     public const MAX_TOTAL_BYTES = 700_000;
 
-    public const MAX_INPUT_PIXELS = 40_000_000; // chống decompression bomb
+    public const MAX_RAW_BYTES = 20_000_000; // trần 20 MB trước khi nạp vào RAM
+
+    public const MAX_INPUT_PIXELS = 20_000_000; // chống decompression bomb (~80 MB RAM GD, vẫn dư ảnh 5K)
 
     /**
      * @return array{data: string, mime: string, width: int, height: int, bytes: int, tokens: int}|null

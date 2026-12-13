@@ -537,7 +537,10 @@ export default () => ({
             const verticalValid = !!vCheck.ok && (vCheck.regroup || vCheck.reorder);
 
             if (!dxDays) {
-                if (!vCheck.ok) return;
+                if (!vCheck.ok) {
+                    if (dueLocked && !vCheck.lockedMsg) this.colHint(list.find((x) => this.st.colLocked(x.project, 'due')) || t, 'due');
+                    return;
+                }
                 if (!vCheck.regroup && !vCheck.reorder) return this.orderHint();
                 const k = this.mode === 'my' ? 'myPos' : 'pos';
                 if (!vCheck.regroup) return this.tlApplyVertical(finalDrop, verticalMoving);

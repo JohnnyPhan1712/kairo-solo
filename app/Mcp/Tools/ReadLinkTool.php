@@ -266,7 +266,7 @@ class ReadLinkTool extends KairoTool
             $task->attachments,
         );
 
-        return $this->finalize($lines, $candidateIds, $user, $encoder, $includeImages, $maxImages, $requestedIds);
+        return $this->finalize($task, $lines, $candidateIds, $user, $encoder, $includeImages, $maxImages, $requestedIds);
     }
 
     /**
@@ -314,7 +314,7 @@ class ReadLinkTool extends KairoTool
             $page->attachments,
         );
 
-        return $this->finalize($lines, $candidateIds, $user, $encoder, $includeImages, $maxImages, $requestedIds);
+        return $this->finalize($page, $lines, $candidateIds, $user, $encoder, $includeImages, $maxImages, $requestedIds);
     }
 
     /**
@@ -326,6 +326,7 @@ class ReadLinkTool extends KairoTool
      * @param  list<int>|null  $requestedIds
      */
     private function finalize(
+        Task|Page $container,
         array $lines,
         array $candidateIds,
         User $user,
@@ -338,15 +339,15 @@ class ReadLinkTool extends KairoTool
             ? Attachment::query()->whereIn('id', $candidateIds)->get()->keyBy('id')
             : collect();
 
-        // Chống IDOR tuyệt đối: mọi /attachments/{id} nhúng trong HTML/JSON hay đính kèm đều phải qua AttachmentPolicy::view;
-        // ảnh không thuộc quyền xem bị bỏ qua hoàn toàn (không lộ cả tên hay kích thước trong manifest).
+        // Chống IDOR & cross-container attachment smuggling: mọi /attachments/{id} nhúng trong HTML/JSON hay đính kèm
+        // đều phải qua AttachmentPolicy::view VÀ thuộc cùng phạm vi dự án/cá nhân của container đang đọc.
         $viewable = [];
         foreach ($candidateIds as $id) {
             $att = $attachments->get($id);
             if (! $att || $att->kind !== 'file' || ! $att->path || ! str_starts_with((string) $att->mime_type, 'image/')) {
                 continue;
             }
-            if ($user->cannot('view', $att)) {
+            if (! $this->sameScope($att, $container) || $user->cannot('view', $att)) {
                 continue;
             }
             $viewable[$id] = $att;
@@ -381,6 +382,12 @@ class ReadLinkTool extends KairoTool
             }
             if (! Storage::exists($att->path)) {
                 $manifest[] = "- #{$id} {$att->name} (omitted: file missing)";
+
+                continue;
+            }
+            $rawSize = (int) ($att->size ?: Storage::size($att->path));
+            if ($rawSize > LinkImageEncoder::MAX_RAW_BYTES || Storage::size($att->path) > LinkImageEncoder::MAX_RAW_BYTES) {
+                $manifest[] = "- #{$id} {$att->name} (omitted: raw file exceeds size limit)";
 
                 continue;
             }
@@ -441,14 +448,31 @@ class ReadLinkTool extends KairoTool
         return array_values(array_unique(array_filter($ids, fn (int $id) => $id > 0)));
     }
 
+    /** Kiểm ảnh thuộc cùng phạm vi dự án (hoặc cùng phạm vi cá nhân) với task/page đang đọc để chặn smuggling chéo container. */
+    private function sameScope(Attachment $att, Task|Page $container): bool
+    {
+        $owner = $att->auditContainer();
+        if (! $owner) {
+            return false;
+        }
+        if ($owner::class === $container::class && $owner->getKey() === $container->getKey()) {
+            return true;
+        }
+        if ($container->project_id !== null) {
+            return $att->auditProjectId() === (int) $container->project_id;
+        }
+
+        return $att->auditProjectId() === null;
+    }
+
     /** @return list<int> */
     private function extractAttachmentIdsFromHtml(string $html): array
     {
         if ($html === '' || ! str_contains($html, '/attachments/')) {
             return [];
         }
-        // Chỉ bắt đường dẫn nội bộ /attachments/{id} (không khớp URL ngoài dạng https://host/attachments/5)
-        preg_match_all('#(?:^|["\'\s=(])/attachments/([1-9]\d*)(?:["\'\s>/?\#]|$)#', $html, $m);
+        // Chỉ trích từ thuộc tính src của thẻ <img> nội bộ (không khớp query string trên URL ngoài)
+        preg_match_all('~<img\b[^>]*\bsrc\s*=\s*["\']/attachments/([1-9]\d*)(?:[?#][^"\']*)?["\']~i', $html, $m);
 
         return array_values(array_unique(array_map('intval', $m[1])));
     }

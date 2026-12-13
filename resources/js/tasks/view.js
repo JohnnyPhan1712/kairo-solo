@@ -22,12 +22,20 @@ const sameGroups = (a, b) => !!a && a.length === b.length && a.every((x, i) => {
 const sameCols = (a, b) => !!a && a.length === b.length && a.every((x, i) => x.key === b[i].key && x.w === b[i].w && x.label === b[i].label && x.show === b[i].show);
 const sameTlRows = (a, b) => !!a && a.length === b.length && a.every((x, i) => {
     const y = b[i];
-    return x.key === y.key && x.kind === y.kind && x.y === y.y && x.t?.id === y.t?.id && x.g?.key === y.g?.key && x.g?.label === y.g?.label && x.g?.tasks?.length === y.g?.tasks?.length && x.sg?.key === y.sg?.key && x.sg?.tasks?.length === y.sg?.tasks?.length;
+    if (x.key !== y.key || x.kind !== y.kind || x.y !== y.y || x.t?.id !== y.t?.id) return false;
+    if (x.g?.key !== y.g?.key || x.g?.label !== y.g?.label || x.g?.color !== y.g?.color) return false;
+    if (x.g?.tasks?.length !== y.g?.tasks?.length) return false;
+    if (x.g?.tasks && !x.g.tasks.every((t, j) => t.id === y.g.tasks[j]?.id)) return false;
+    if (x.sg?.key !== y.sg?.key || x.sg?.label !== y.sg?.label || x.sg?.color !== y.sg?.color) return false;
+    if (x.sg?.tasks?.length !== y.sg?.tasks?.length) return false;
+    return !x.sg?.tasks || x.sg.tasks.every((t, j) => t.id === y.sg.tasks[j]?.id);
 });
 const sameTlArrows = (a, b) => !!a && a.length === b.length && a.every((x, i) => x.key === b[i].key && x.d === b[i].d && x.bad === b[i].bad);
 const sameCalWeeks = (a, b) => !!a && a.length === b.length && a.every((x, i) => {
     const y = b[i];
-    if (x.open !== y.open || x.lanes !== y.lanes || x.days[0]?.iso !== y.days[0]?.iso) return false;
+    if (x.open !== y.open || x.lanes !== y.lanes || x.days.length !== y.days.length) return false;
+    if (!x.days.every((d, j) => d.iso === y.days[j]?.iso && d.out === y.days[j]?.out)) return false;
+    if (x.more.length !== y.more.length || !x.more.every((m, j) => m === y.more[j])) return false;
     if (x.items.length !== y.items.length) return false;
     return x.items.every((it, j) => it.t.id === y.items[j].t.id && it.col === y.items[j].col && it.span === y.items[j].span && it.lane === y.items[j].lane && it.cutL === y.items[j].cutL && it.cutR === y.items[j].cutR);
 });
@@ -355,8 +363,10 @@ export default function register(Alpine, cfg) {
                     const sig = [
                         this.mode, work.length, tw.length, this.st.now.getTime(), this.st.blocks.length,
                         p?.counts ? JSON.stringify(p.counts) : '',
-                        ...work.map((t) => `${t.id}:${t.status}:${t.due}:${t.completedAt}:${t.assignee}:${t.milestone}:${this.pts(t)}`),
-                        ...(this.mode === 'project' ? tw.map((t) => `${t.id}:${t.status}:${t.assignee}:${this.pts(t)}`) : []),
+                        p?.members ? p.members.join(',') : '',
+                        this.sections.map((s) => `${s.id}:${s.name}:${s.color ?? ''}`).join(','),
+                        ...work.map((t) => `${t.id}:${t.status}:${t.due}:${t.completedAt}:${t.assignee}:${t.milestone}:${t.project}:${t.values?.[this.skey] ?? ''}:${this.pts(t)}`),
+                        ...(this.mode === 'project' ? tw.map((t) => `${t.id}:${t.status}:${t.due}:${t.assignee}:${this.pts(t)}`) : []),
                         ...(this.mode === 'project' ? this.tasks.filter((t) => t.milestone).map((m) => `${m.id}:${m.due}:${m.status}:${m.blockedBy.join(',')}`) : []),
                     ].join('|');
                     if (sig === dashSig) return;

@@ -7,9 +7,8 @@
 // inside the window. Scrolling or resizing closes it (see the popover and date picker templates).
 const place = (c, tries = 0) => {
     const p = c.$refs.pop;
-    if (!p) return;
-    // x-show only displays the panel on the next animation frame: measure it once it is there.
-    if (!p.offsetWidth) return tries < 3 && requestAnimationFrame(() => c.open && place(c, tries + 1));
+    // <template x-if="open"> có thể chưa mount kịp ở tick đầu tiên: đợi tối đa 3 frame để đo đúng vị trí
+    if (!p?.offsetWidth) return tries < 3 && requestAnimationFrame(() => c.open && place(c, tries + 1));
     const a = c.$root.getBoundingClientRect();
     const w = p.offsetWidth;
     const h = p.offsetHeight;

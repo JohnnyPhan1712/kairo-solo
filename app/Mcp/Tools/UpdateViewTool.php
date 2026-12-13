@@ -53,16 +53,20 @@ class UpdateViewTool extends KairoTool
         }
         if (array_key_exists('config', $in)) {
             $incoming = $in['config'] ?? [];
-            if ($existing->type === 'page' && isset($incoming['page'])) {
-                $page = $this->findPage((int) $incoming['page'], $user);
+            $merge = (bool) ($in['merge_config'] ?? true);
+            $nextConfig = $merge
+                ? $this->mergeConfig(array_diff_key($existing->config ?? [], ['key' => 1]), $incoming)
+                : $incoming;
+            if ($existing->type === 'page') {
+                if (empty($nextConfig['page'])) {
+                    throw ValidationException::withMessages(['config.page' => 'Page views require config.page (a page id in this project).']);
+                }
+                $page = $this->findPage((int) $nextConfig['page'], $user);
                 if ($page->project_id !== $project->id) {
                     throw ValidationException::withMessages(['config.page' => 'Page must belong to this project.']);
                 }
             }
-            $merge = (bool) ($in['merge_config'] ?? true);
-            $patch['config'] = $merge
-                ? $this->mergeConfig(array_diff_key($existing->config ?? [], ['key' => 1]), $incoming)
-                : $incoming;
+            $patch['config'] = $nextConfig;
         }
 
         try {

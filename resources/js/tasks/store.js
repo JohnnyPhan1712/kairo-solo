@@ -38,7 +38,7 @@ export default function register(Alpine, cfg) {
         get(id) {
             if (byIdDirty || byIdLen !== this.items.length) rebuildById(this.items);
             const hit = byId.get(id);
-            if (hit !== undefined) return hit;
+            if (hit !== undefined && hit.id === id) return hit;
             return this.items.find((t) => t.id === id);
         },
         project(code) {

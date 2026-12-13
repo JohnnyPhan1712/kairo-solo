@@ -161,6 +161,18 @@ class ProjectPersonalizationToolsTest extends McpTestCase
         $this->data($this->mcp('update_field', ['field_id' => $cost['id'], 'name' => 'Owner Renamed'], $this->me));
         $this->assertSame('Owner Renamed', Field::find($cost['id'])->name);
 
+        // Chặn kết hợp add_options + option_order, và chặn version cũ khi thay options
+        $this->mcp('update_field', [
+            'field_id' => $section->id,
+            'add_options' => [['name' => 'Extra']],
+            'option_order' => $reversed,
+        ])->assertHasErrors(['only one of options']);
+        $this->mcp('update_field', [
+            'field_id' => $prio['id'],
+            'options' => [['id' => $p2Id, 'name' => 'P2']],
+            'version' => 'staleversion',
+        ])->assertHasErrors(['changed these options']);
+
         // Người ngoài dự án không được lộ sự tồn tại của field (BR14.02)
         $outsider = User::factory()->create();
         $this->mcp('update_field', ['field_id' => $cost['id'], 'name' => 'X'], $outsider)->assertHasErrors(['Field not found.']);
@@ -279,6 +291,23 @@ class ProjectPersonalizationToolsTest extends McpTestCase
             'project_id' => $project->id,
             'type' => 'dashboard',
         ])->assertHasErrors(['only one']);
+
+        // Không được tạo tab page rỗng không có config.page hoặc xóa config.page khỏi tab page sẵn có
+        $this->mcp('create_view', [
+            'project_id' => $project->id,
+            'type' => 'page',
+        ])->assertHasErrors(['require config.page']);
+        $ownPage = Page::create(['project_id' => $project->id, 'creator_id' => $this->me->id, 'title' => 'Pinned', 'content' => ['type' => 'doc', 'content' => []]]);
+        $pinnedTab = $this->data($this->mcp('create_view', [
+            'project_id' => $project->id,
+            'type' => 'page',
+            'config' => ['page' => $ownPage->id],
+        ]));
+        $this->mcp('update_view', [
+            'project_id' => $project->id,
+            'view_key' => $pinnedTab['view']['key'],
+            'config' => ['page' => null],
+        ])->assertHasErrors(['require config.page']);
 
         // Không được ghim page thuộc dự án khác
         $otherProj = $this->project($this->me, 'Other');
