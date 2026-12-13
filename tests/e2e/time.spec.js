@@ -128,3 +128,81 @@ test('bốn số của Dashboard mở đúng danh sách; 375px không cuộn nga
     await page.setViewportSize({ width: 375, height: 800 });
     await expect.poll(() => page.locator('main').evaluate((m) => Math.max(0, ...[...m.querySelectorAll('section')].map((s) => s.getBoundingClientRect().right)))).toBeLessThanOrEqual(375);
 });
+
+test('Dashboard My tasks hiện Project progress (tiến độ + hạn), cập nhật tức thì khi hoàn thành việc, bấm mở dự án và đạt axe/375px', async ({ page }) => {
+    const projName = uniq('E2E Progress');
+    const taskTitle = uniq('E2E Progress task');
+    await page.goto('/my-tasks');
+
+    const created = await page.evaluate(async ({ projName, taskTitle }) => {
+        const csrf = document.querySelector('meta[name=csrf-token]').content;
+        const call = async (method, url, body) => {
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: body ? JSON.stringify(body) : undefined,
+            });
+            if (!res.ok) throw new Error(`${method} ${url} -> ${res.status}`);
+            return res.json();
+        };
+        const proj = await call('POST', '/projects', { name: projName, template: 'blank' });
+        await call('PATCH', `/projects/${proj.id}`, { due_date: '2020-01-15' });
+        const meId = window.taskState.meId;
+        const t1 = await call('POST', '/tasks', { project_id: proj.id, title: taskTitle });
+        await call('PATCH', `/tasks/${t1.id}`, { assignee_id: meId });
+        const t2 = await call('POST', '/tasks', { project_id: proj.id, title: taskTitle + ' done' });
+        await call('PATCH', `/tasks/${t2.id}/status`, { action: 'complete' });
+        return { projectId: proj.id, taskId: t1.id };
+    }, { projName, taskTitle });
+
+    try {
+        await page.goto('/dashboard');
+        await expect(page).toHaveURL(/\/my-tasks\?view=dashboard/);
+
+        const region = page.getByRole('region', { name: 'Project progress' });
+        await expect(region).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Incomplete tasks by project' })).toHaveCount(0);
+
+        // Có thể có >8 dự án nếu chạy nhiều spec trước đó: mở rộng nếu nút Show ... more hiện
+        const moreBtn = region.getByRole('button', { name: /^Show \d+ more$/ });
+        if (await moreBtn.isVisible()) await moreBtn.click();
+
+        const link = region.getByRole('link', { name: new RegExp(projName) });
+        await expect(link).toBeVisible();
+        await expect(link).toContainText('50%');
+        await expect(link).toContainText('Jan 15 2020');
+        await expect(link).toContainText('Overdue');
+        await expect(link).toHaveAttribute('href', new RegExp(`/projects/${created.projectId}$`));
+
+        await axe(page, 'main');
+
+        // Đánh dấu hoàn thành việc ở List rồi quay lại Dashboard (không tải lại trang) -> 100%, tắt Overdue
+        await page.getByRole('button', { name: 'List', exact: true }).click();
+        const row = page.getByRole('row').filter({ hasText: taskTitle }).first();
+        await expect(row).toBeVisible();
+        const doneReq = sent(page, 'PATCH', new RegExp(`/tasks/${created.taskId}/status$`));
+        await row.getByRole('button', { name: /Mark complete/i }).click();
+        expect((await doneReq).ok()).toBeTruthy();
+
+        await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+        await expect(link).toContainText('100%');
+        await expect(link.locator('svg')).toBeHidden();
+
+        // 375px không tràn ngang (chỉ đo các section của tab đang hiện, bỏ qua tab ẩn .tab-inactive)
+        await page.setViewportSize({ width: 375, height: 800 });
+        await expect.poll(() => page.locator('main').evaluate((m) => Math.max(
+            document.documentElement.scrollWidth,
+            ...[...m.querySelectorAll('section')].filter((s) => !s.closest('.tab-inactive')).map((s) => s.getBoundingClientRect().right),
+        ))).toBeLessThanOrEqual(375);
+
+        // Bấm dòng dự án mở thẳng trang dự án
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await link.click();
+        await expect(page).toHaveURL(new RegExp(`/projects/${created.projectId}`));
+    } finally {
+        await page.evaluate(async (id) => {
+            const csrf = document.querySelector('meta[name=csrf-token]')?.content;
+            if (csrf) await fetch(`/projects/${id}`, { method: 'DELETE', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } });
+        }, created.projectId).catch(() => {});
+    }
+});

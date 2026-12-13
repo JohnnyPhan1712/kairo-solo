@@ -1,6 +1,51 @@
 // taskView: tab Dashboard (Đợt 20).
 import { iso, WEEKDAYS, dayNum, dayIso } from './helpers.js';
 
+// My tasks Dashboard: tiến độ tổng thể và hạn các dự án chưa lưu trữ (khớp Progress của Dashboard dự án),
+// cộng trừ delta cục bộ từ items so với baseCounts để cập nhật tức thì trước khi máy chủ đồng bộ lại.
+export function projectProgressRows(projects, items, baseCounts, todayIso) {
+    const deltaTotal = new Map();
+    const deltaDone = new Map();
+    const bump = (map, code, n) => {
+        if (code && n) map.set(code, (map.get(code) || 0) + n);
+    };
+    const base = baseCounts instanceof Map ? baseCounts : null;
+    if (base) {
+        const seen = new Set();
+        for (const t of items || []) {
+            seen.add(t.id);
+            const old = base.get(t.id);
+            if (old && old.counts && old.project) {
+                bump(deltaTotal, old.project, -1);
+                if (old.done) bump(deltaDone, old.project, -1);
+            }
+            const counts = !t.parent && !t.milestone;
+            if (counts && t.project) {
+                bump(deltaTotal, t.project, 1);
+                if (t.status === 'done') bump(deltaDone, t.project, 1);
+            }
+        }
+        for (const [id, old] of base) {
+            if (seen.has(id) || !old.counts || !old.project) continue;
+            bump(deltaTotal, old.project, -1);
+            if (old.done) bump(deltaDone, old.project, -1);
+        }
+    }
+
+    return (projects || [])
+        .filter((p) => !p.archived)
+        .map((p) => {
+            const total = Math.max(0, (p.tasksTotal || 0) + (deltaTotal.get(p.code) || 0));
+            const done = Math.max(0, Math.min(total, (p.tasksDone || 0) + (deltaDone.get(p.code) || 0)));
+            const pct = total ? Math.round((done / total) * 100) : 0;
+            const due = p.due || '';
+            const allDone = total > 0 && done === total;
+            const overdue = !!due && due < todayIso && !allDone && p.status !== 'complete';
+            return { code: p.code, name: p.name, color: p.route, due, done, total, pct, allDone, overdue };
+        })
+        .sort((a, b) => (a.due || '9999-99-99').localeCompare(b.due || '9999-99-99') || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
+
 export default () => ({
     // ---- Dashboard (plan 2.6): ready-made, worked out from the tasks on every change (nothing is stored), as the queries
     // of a server would. Only tasks count: a milestone is a date to reach, not work, so it has its own list (project)
@@ -61,18 +106,17 @@ export default () => ({
             { label: 'Completed in 7 days', hint: 'From ' + this.st.fmtDue(from) + ' to today', list: w.filter((t) => t.completedAt.slice(0, 10) >= from) },
         ];
     },
-    // My tasks: incomplete tasks per project ("Only me" for personal ones) and per section of My tasks. Both are
-    // built in (the Dashboard cannot be set up, so it never counts by a field people add); a section people add is
-    // one more bar. defs: [key, label, color, lock]; w = bar length against the longest.
+    // My tasks: active projects with overall completion progress and due date (matching Project Dashboard's Progress).
+    get projectRows() {
+        return projectProgressRows(this.st.projects, this.st.items, this.st.baseCounts?.(), iso(this.st.now));
+    },
+    // My tasks: incomplete tasks per section of My tasks (built in; a section people add is one more bar);
+    // w = bar length against the longest.
     barRows(defs, of) {
         const open = this.openWork;
-        const rows = defs.map(([key, label, color, lock]) => ({ key, label, color, lock, list: open.filter((t) => of(t) === key) }));
+        const rows = defs.map(([key, label]) => ({ key, label, list: open.filter((t) => of(t) === key) }));
         const most = Math.max(1, ...rows.map((r) => r.list.length));
         return rows.map((r) => ({ ...r, w: (r.list.length / most) * 100 }));
-    },
-    get byProject() {
-        return this.barRows([...this.st.projects.map((p) => [p.code, p.name, p.route]), ['', 'Only me', 0, true]], (t) => t.project || '')
-            .filter((r) => r.list.length).sort((a, b) => b.list.length - a.list.length); // như Asana: chỉ nơi có việc của mình
     },
     get sectionBars() {
         return this.barRows(this.sections.map((o) => [o.id, o.name]), (t) => t.values[this.skey]);

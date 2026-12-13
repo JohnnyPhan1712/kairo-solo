@@ -462,6 +462,14 @@ export default function register(Alpine) {
                     st.projects.push(fresh);
                 }
             }
+            const prevBase = st.baseCounts();
+            const keptExtra = [];
+            for (const id of extraDone) {
+                if (alive.has(id)) continue;
+                const t = st.get(id);
+                if (t) keptExtra.push([t, prevBase.get(id)]);
+            }
+            st.resetBaseCounts((s.tasks || []).map(toStore), keptExtra);
         }
         // Tab Overview của trang dự án: thành viên, cập nhật trạng thái, nháp, mô tả (không đè khi đang gõ mô tả)
         const ov = Alpine.store('overview');
@@ -1106,7 +1114,11 @@ export default function register(Alpine) {
                     const q = new URLSearchParams({ before: JSON.stringify(st.doneNext) });
                     if (scope && scope !== 'my') q.set('project', scope);
                     const res = await api('GET', '/tasks/done?' + q);
-                    res.tasks.forEach((j) => (extraDone.add(j.id), this.adopt(j)));
+                    res.tasks.forEach((j) => {
+                        extraDone.add(j.id);
+                        this.adopt(j);
+                        st.recordBaseCount(st.get(j.id));
+                    });
                     st.doneNext = res.next;
                 } while (all && st.doneNext);
             } catch (e) {

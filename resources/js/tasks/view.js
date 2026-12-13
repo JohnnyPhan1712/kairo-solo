@@ -100,7 +100,7 @@ export default function register(Alpine, cfg) {
                 docGroups: [], docCols: [], docGrid: '', docMinW: {}, docLayout: 'grid', docCount: 0, docSortDir: {}, docCatGrouped: false,
                 dashCards: [], dashBurn: { n: 28, days: [], top: 2, totalLine: '', totalArea: '', doneLine: '', doneArea: '' },
                 dashTeam: { rows: [], total: { name: 'Total', list: [], done: [], points: 0, donePts: 0, share: 0, updates: 0, comments: 0, late: [], soon: [] }, unsized: [] },
-                dashMs: [], dashUsesPoints: false, dashByProject: [], dashSectionBars: [], dashDaily: [],
+                dashMs: [], dashUsesPoints: false, dashProjects: [], dashSectionBars: [], dashDaily: [],
             },
             activeId: first.id,
             pasteAsk: null, // Đợt 25: { key, draft, lines } while "Create N tasks?" is open
@@ -368,6 +368,13 @@ export default function register(Alpine, cfg) {
                         ...work.map((t) => `${t.id}:${t.status}:${t.due}:${t.completedAt}:${t.assignee}:${t.milestone}:${t.project}:${t.values?.[this.skey] ?? ''}:${this.pts(t)}`),
                         ...(this.mode === 'project' ? tw.map((t) => `${t.id}:${t.status}:${t.due}:${t.assignee}:${this.pts(t)}`) : []),
                         ...(this.mode === 'project' ? this.tasks.filter((t) => t.milestone).map((m) => `${m.id}:${m.due}:${m.status}:${m.blockedBy.join(',')}`) : []),
+                        ...(this.mode === 'my'
+                            ? [
+                                  this.st.baseRev,
+                                  this.st.projects.map((pj) => `${pj.code}:${pj.name}:${pj.route}:${pj.archived ? 1 : 0}:${pj.due || ''}:${pj.status || ''}:${pj.tasksDone ?? 0}:${pj.tasksTotal ?? 0}`).join(','),
+                                  this.st.items.filter((t) => t.project && !t.parent && !t.milestone).map((t) => `${t.id}:${t.project}:${t.status}`).join(','),
+                              ]
+                            : []),
                     ].join('|');
                     if (sig === dashSig) return;
                     dashSig = sig;
@@ -378,7 +385,7 @@ export default function register(Alpine, cfg) {
                         td.dashTeam = this.team;
                         td.dashMs = this.milestoneRows;
                     } else {
-                        td.dashByProject = this.byProject;
+                        td.dashProjects = this.projectRows;
                         td.dashSectionBars = this.sectionBars;
                         td.dashDaily = this.daily;
                     }

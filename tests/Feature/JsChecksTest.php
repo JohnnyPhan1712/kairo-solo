@@ -13,6 +13,7 @@ class JsChecksTest extends TestCase
     {
         return [
             'tasks/helpers.js (webUrl, fileKind, moveKey)' => ['resources/js/tasks.check.mjs'],
+            'Dashboard My tasks (projectProgressRows)' => ['resources/js/tasks/view-dashboard.check.mjs'],
             'Dashboard, khối Time (columns, memberRows)' => ['resources/js/tasks/view-time.check.mjs'],
             'Timesheets (monday, weekLabel, grid)' => ['resources/js/modules/timesheet.check.mjs'],
             'Dashboard, khối Budget (money, budgetBar, costLine)' => ['resources/js/tasks/view-budget.check.mjs'],

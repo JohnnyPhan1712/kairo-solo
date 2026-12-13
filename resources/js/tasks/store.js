@@ -14,6 +14,14 @@ export default function register(Alpine, cfg) {
         byIdDirty = false;
         for (let i = 0; i < items.length; i++) byId.set(items[i].id, items[i]);
     };
+    // Bản gốc việc cho tiến độ dự án ở My tasks Dashboard (không reactive; baseRev báo khi đặt lại)
+    const countEntry = (t) => ({ project: t.project || '', counts: !t.parent && !t.milestone, done: t.status === 'done' });
+    let baseCounts = new Map();
+    const resetBase = (list) => {
+        baseCounts = new Map();
+        for (const t of list || []) baseCounts.set(t.id, countEntry(t));
+    };
+    resetBase(cfg.tasks);
 
     Alpine.store('tasks', {
         me: cfg.me,
@@ -34,6 +42,22 @@ export default function register(Alpine, cfg) {
         docCategories: cfg.docCategories || [], // Đợt 19: option Category của Documents ở My tasks (dự án: project.docCategories)
         splitPanel: false, // side-by-side detail panel on Schedule and Calendar tabs (2026-11-08)
         seq: 5000,
+        baseRev: 0,
+
+        baseCounts() {
+            return baseCounts;
+        },
+        resetBaseCounts(list, extra) {
+            resetBase(list);
+            if (extra) for (const [t, entry] of extra) if (t && !baseCounts.has(t.id)) baseCounts.set(t.id, entry || countEntry(t));
+            this.baseRev++;
+        },
+        recordBaseCount(t, entry) {
+            if (t && !baseCounts.has(t.id)) {
+                baseCounts.set(t.id, entry || countEntry(t));
+                this.baseRev++;
+            }
+        },
 
         get(id) {
             if (byIdDirty || byIdLen !== this.items.length) rebuildById(this.items);
