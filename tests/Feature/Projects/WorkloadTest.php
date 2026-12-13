@@ -60,7 +60,7 @@ class WorkloadTest extends TestCase
         $lan = $this->row($json, $this->lan);
         $this->assertSame([360, [1, 3], [['2026-12-09', '2026-12-31']]], [$lan['capacity'], $lan['days'], $lan['away']]);
         $this->assertSame(['id', 'name', 'days', 'capacity', 'away'], array_keys($lan)); // không lộ giờ làm từng ngày
-        $this->lan->update(['lunch_from' => '11:30', 'lunch_to' => '13:00']); // BR01.08: chỉ trừ phần nằm trong giờ làm
+        $this->lan->update(['lunch_from' => '11:30', 'lunch_to' => '13:00']); // BR01.07: chỉ trừ phần nằm trong giờ làm
         $this->assertSame(300, $this->row($this->load()->json(), $this->lan)['capacity']);
         $this->lan->workingHours()->delete();
         $this->assertNull($this->row($this->load()->json(), $this->lan)['capacity']);

@@ -183,6 +183,7 @@ export default function register(Alpine) {
             },
             destroy() {
                 gone = true;
+                clearTimeout(saveTimer);
                 window.removeEventListener('page-restored', onRestore);
                 window.removeEventListener('beforeunload', flush);
                 if (editTimer) {
@@ -267,8 +268,11 @@ export default function register(Alpine) {
                 } catch {}
             },
             goTo(h) {
+                if (!ed || ed.isDestroyed) return;
+                tip?.unfoldPos?.(ed.view, h.pos);
                 ed.chain().focus().setTextSelection(h.pos + 1).run();
-                ed.view.nodeDOM(h.pos).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                const dom = ed.view.nodeDOM(h.pos);
+                if (dom instanceof HTMLElement) dom.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             },
             get style() {
                 if (this.is('codeBlock')) return 'Code block'; // như Asana; nút định dạng chữ ẩn đi (editor-bar)
@@ -551,7 +555,9 @@ export default function register(Alpine) {
                 tip.lookComments(ed, [...open], this.cmt.active);
             },
             startComment() {
+                if (!ed || ed.isDestroyed) return;
                 const { from, to } = ed.state.selection;
+                if (from === to) return;
                 const thread = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
                 this.cancelDraft();
                 // Commenter không lưu page: tô tại chỗ (không sinh lần lưu), máy chủ tô thật khi gửi bình luận đầu (DocumentService::markThread)
@@ -575,10 +581,11 @@ export default function register(Alpine) {
                 Object.assign(this.cmt, { open: true, active: thread });
                 const t = this.threads.find((x) => x.thread === thread);
                 if (t) this.cmt.filter = t.resolved ? 'resolved' : 'open';
-                const pos = tip.threadPos(ed.state.doc, thread);
+                const pos = ed && tip ? tip.threadPos(ed.state.doc, thread) : null;
                 if (scroll && pos !== null) {
+                    tip.unfoldPos?.(ed.view, pos);
                     const { node } = ed.view.domAtPos(pos + 1);
-                    (node.nodeType === 3 ? node.parentElement : node).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                    (node.nodeType === 3 ? node.parentElement : node)?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
                 }
             },
             resolveThread(t, resolved) {
@@ -638,7 +645,7 @@ export default function register(Alpine) {
                 doc.title = target.title || 'Untitled page';
                 const base = Object.assign(doc.createElement('base'), { href: location.origin + '/' });
                 const css = [...document.querySelectorAll('link[rel=stylesheet], style')].map((n) => doc.importNode(n, true));
-                const own = Object.assign(doc.createElement('style'), { textContent: 'html,body{background:#fff;height:auto;overflow:visible}body{max-width:820px;margin:24px auto;padding:0 16px}.rte button{display:none}@media print{body{margin:0;max-width:none;padding:0}}@page{margin:16mm}' });
+                const own = Object.assign(doc.createElement('style'), { textContent: 'html,body{background:#fff;height:auto;overflow:visible}body{max-width:820px;margin:24px auto;padding:0 16px}.rte button,.rte .column-resize-handle,.rte .rte-tbl-ctrl,.rte-tbl-menu{display:none!important}.rte .tableWrapper{overflow:visible!important;padding:0!important}@media print{body{margin:0;max-width:none;padding:0}}@page{margin:16mm}' });
                 doc.head.append(base, ...css, own);
                 const body = Object.assign(doc.createElement('div'), { className: 'rte rte-page text-[15px]' });
                 const text = doc.importNode(ed.view.dom, true);
@@ -658,7 +665,8 @@ export default function register(Alpine) {
                 this.link = (ed && ed.getAttributes('link').href) || '';
             },
             applyLink() {
-                const href = webUrl(this.link);
+                if (!ed) return false;
+                const href = webUrl((this.link || '').trim());
                 if (!href) {
                     this.$dispatch('app-toast', 'Enter a web address, such as https://example.com');
                     return false;
@@ -669,7 +677,7 @@ export default function register(Alpine) {
                 return true;
             },
             unlink() {
-                ed.chain().focus().extendMarkRange('link').unsetLink().run();
+                if (ed) ed.chain().focus().extendMarkRange('link').unsetLink().run();
             },
 
             // ---- templates: fill an empty page and name it ("Lecture notes, Oct 19") when it has no title yet

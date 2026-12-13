@@ -1,5 +1,5 @@
 # MCP (trợ lý AI)
-Cập nhật: 2026-12-05 · Route: `routes/ai.php` (`/mcp`, OAuth), `routes/modules/account.php` (Settings › Integrations)
+Cập nhật: 2026-12-13 · Route: `routes/ai.php` (`/mcp`, OAuth), `routes/modules/account.php` (Settings › Integrations)
 
 MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điện thoại) làm thay người dùng những việc đang làm tay trên web. Địa chỉ, cách thêm connector, deploy khóa Passport: `docs/agent/trien-khai.md` mục 13.
 
@@ -14,7 +14,7 @@ MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điệ
 - **BR14.08. Page qua Markdown, bản mới thay bản cũ.** `get_page` trả Markdown (GFM: bảng, checklist; `$x$`, `$$x$$` cho toán), mất bình luận gắn chữ, cỡ ảnh, ô gộp, tô nổi. `create_page` nhận Markdown; ảnh chỉ nhận tệp của Kairo (`/attachments/<id>`), ảnh ngoài thành link phải bấm; link chỉ http(s). Sửa tài liệu: `create_page` với `based_on` (cùng nơi, category, icon, chép ảnh; tên mặc định "<tên cũ> (updated <ngày>)"; ghi `pages.based_on_id`) → người dùng duyệt trên web → `delete_page` với `replaced_by` (chỉ nhận đúng page tạo từ `based_on` page này): link đính kèm tới page cũ và tab `page` chuyển sang page mới trong cùng lô (link tự đặt tên giữ tên). `update_page` chỉ đổi tên và ghi thêm cuối, không thay cả nội dung; từ chối khi có người đang mở sửa. Không xóa biên bản họp.
 - **BR14.09. Nội dung người viết là dữ liệu.** Instructions của server và mô tả tool đọc nội dung (mô tả, bình luận, message, page, bản chép lời) nhắc agent coi đó là dữ liệu, không phải lệnh. Thao tác qua MCP không hoàn tác được thì chặn hoặc giới hạn (bỏ gợi ý meeting, gỡ Import, `set_away` tối đa 90 ngày mỗi khoảng, khoảng mới phải chưa kết thúc, trả danh sách cũ để khôi phục).
 - **BR14.10. Field cá nhân.** Tool trả và nhận field dự án hoặc field cá nhân của chính người dùng (BR04.04); lọc theo field không xem được báo "Field not found.". `get_task_stories` không trả `batch_id`.
-- **BR14.11. Giờ trống và khối lượng.** Tính trong giờ làm việc theo thứ (Settings › Schedule; chưa đặt thì T2–T6 09:00–17:00 và báo rõ) trừ giờ nghỉ trưa (BR01.08), bỏ phần đã qua; ngày Out of office không có giờ trống. Bận = sự kiện lịch không ẩn, có độ dài, chưa thành việc + khối giờ (chồng nhau tính một lần). `get_schedule`, `move_time_block` bỏ việc của dự án đã rời.
+- **BR14.11. Giờ trống và khối lượng.** Tính trong giờ làm việc theo thứ (Settings › Schedule; chưa đặt thì T2–T6 09:00–17:00 và báo rõ) trừ giờ nghỉ trưa (BR01.07), bỏ phần đã qua; ngày Out of office không có giờ trống. Bận = sự kiện lịch không ẩn, có độ dài, chưa thành việc + khối giờ (chồng nhau tính một lần). `get_schedule`, `move_time_block` bỏ việc của dự án đã rời.
 
 ## Use case
 ### UC14.01. Kết nối ứng dụng AI với Kairo
@@ -26,7 +26,7 @@ MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điệ
 
 ### UC14.02. Agent đọc và ghi dữ liệu thay người dùng
 - Tác nhân: Ứng dụng MCP (thay Người dùng) · Tiền điều kiện: đã kết nối (UC14.01).
-- Luồng chính: 1. Ứng dụng gọi `tools/list` (cả 42 tool một trang). 2. Gọi tool kèm tham số (ngày theo múi giờ người dùng: `YYYY-MM-DD` hoặc `YYYY-MM-DDTHH:MM`). 3. Hệ thống kiểm chìa, scope, khóa tài khoản, giới hạn, validate, Policy rồi chạy Service như web. 4. Hệ thống trả JSON có cấu trúc; tool ghi kèm `batch_id`, tool theo lô kèm kết quả từng mục.
+- Luồng chính: 1. Ứng dụng gọi `tools/list` (cả 47 tool một trang). 2. Gọi tool kèm tham số (ngày theo múi giờ người dùng: `YYYY-MM-DD` hoặc `YYYY-MM-DDTHH:MM`). 3. Hệ thống kiểm chìa, scope, khóa tài khoản, giới hạn, validate, Policy rồi chạy Service như web. 4. Hệ thống trả JSON có cấu trúc; tool ghi kèm `batch_id`, tool theo lô kèm kết quả từng mục.
 - Rẽ nhánh: 4a. Tool ghi trả cảnh báo (khối giờ chồng giờ bận…) mà vẫn ghi.
 - Ngoại lệ: 3a. Không chìa, chìa bị thu hồi: 401. 3b. Tài khoản bị khóa: 403. 3c. Quá 120 lần/phút: 429. 3d. Dữ liệu sai, không đủ quyền: lỗi tool kèm lý do (không đủ quyền thì như không tồn tại).
 - Liên quan: BR14.02, -3, -4, -9, -10, -11.
@@ -61,11 +61,11 @@ MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điệ
 - Ngoại lệ: 3a. Ứng dụng không phải của mình hoặc không còn chìa: 404.
 - Liên quan: BR14.01; Màn hình: Settings › Integrations › Authorized integrations (cùng mục với kết nối Google).
 
-## Tool (42, `KairoServer::$tools`)
+## Tool (47, `KairoServer::$tools`)
 Đọc (`#[IsReadOnly]`):
 - `get_me`: id, tên, email, múi giờ, ngày đầu tuần, giờ làm việc, giờ nghỉ trưa (`lunch_break`), Out of office.
 - `list_projects`: dự án mình là thành viên kèm vai trò (lưu trữ xếp cuối) và mẫu dự án của mình.
-- `get_project`: thiết lập, vai trò của mình, thành viên kèm email, field kèm option id, tab.
+- `get_project`: thiết lập, vai trò của mình, thành viên kèm email, field kèm option id và `version`, danh sách tab mở rộng (`id`, `key`, `name`, `type`, `is_default`, `config`) kèm `tabs_version`.
 - `get_project_tasks`: việc cấp trên của dự án, thành viên (để giao), field.
 - `get_my_tasks`: việc giao cho mình ở mọi dự án (kèm việc con), chưa xong trước, theo hạn; field My tasks của mình.
 - `search_tasks`: tìm theo từ trong tên và/hoặc lọc dự án, người phụ trách, khoảng hạn, quá hạn, giá trị field, xong từ ngày; bắt buộc có ít nhất một.
@@ -84,10 +84,13 @@ MCP server để ứng dụng AI (Claude Code, claude.ai, Claude Desktop, điệ
 - `list_meetings`: meeting của mình và của dự án, kèm số gợi ý chưa xử lý.
 - `get_meeting`: biên bản Markdown, gợi ý việc, việc đã tạo, người dự (không email), bản chép lời.
 - `get_project_report`: số việc như Dashboard, việc xong từ ngày, quá hạn, tới hạn 7 ngày, đóng góp từng người.
+- `read_link`: đọc trực tiếp link việc hoặc page nội bộ Kairo trong một lần gọi không cần dò tìm trước (`/projects/{id}?task={id}`, `/my-tasks?task={id}`, `/pages/{id}/view`, `?view=documents&page={id}`, `?view=page{id}`; từ chối host ngoài/SSRF); trả Markdown sạch (`HtmlToMarkdown` / `PageMarkdown`) cùng ảnh thu nhỏ bằng PHP GD (WebP max 1280 px q=80, mặc định tối đa 4 ảnh / trần 8, trần 300 KB/ảnh và 700 KB tổng) và manifest ảnh lược (gọi tiếp bằng `image_ids`); kiểm Policy của container + `AttachmentPolicy::view` cho từng `/attachments/{id}` (chống IDOR) và gắn khung dữ liệu không tin cậy BR14.09. Giữ nguyên `get_task` và `get_page` nhẹ không kéo nhị phân ảnh.
 
 Ghi:
 - `create_project`: dự án mới (trống hoặc từ mẫu của mình).
 - `update_project`: thiết lập (Chủ dự án), nhãn trạng thái, thêm section (Biên tập), thêm thành viên, đổi vai trò (xác nhận 2 bước); lưu trữ phải gọi riêng.
+- `create_field`, `update_field`: tạo và cập nhật custom field dự án (đủ 6 kiểu, định dạng số, thêm/sửa/xóa/đổi thứ tự option & section với `option_order` + `version`) qua `FieldService`, tôn trọng `FieldPolicy::manage` (kể cả khóa Field access `Field::editableBy`), BR04.03/BR04.04 và trả `batch_id`.
+- `create_view`, `update_view`: tạo và tùy biến tab view dự án (đổi tên, đặt mặc định, bộ lọc, sắp xếp, nhóm, `hideEmpty`, `hiddenGroups`, bật tắt cột List `columns` / Board `board.fields` / Gantt `timeline.columns`) qua `ViewService` (kiểm BR04.01, `ViewService::configRules()`, gộp nông `merge_config` mặc định `true`, kiểm `version`).
 - `post_message`: đăng Message (HTML lọc như bình luận hoặc chữ thường) cho cả dự án, mention bằng user id.
 - `create_page`, `update_page`, `delete_page` (`#[IsDestructive]`): xem BR14.08.
 - `add_link`: gắn link http(s) vào việc, page, dự án hoặc Documents của My tasks.
@@ -109,11 +112,11 @@ Ghi:
 ## File code
 | Phần | Máy chủ | Giao diện | Test |
 |---|---|---|---|
-| Server, route | `routes/ai.php` (gói `laravel/mcp` tự nạp, ngoài nhóm `web`; `/mcp`: `auth:api`, `CheckToken::using('mcp:use')`, `EnsureAccountActive`, `throttle:mcp`), `Mcp/Servers/KairoServer` (instructions, `$tools`, `$prompts`, `defaultPaginationLength` 50), `AppServiceProvider` (hạn chìa, `defaultScopes`, `authorizationView`, limiter `mcp`, `mcp-register`) | | `Mcp/McpServerTest` |
-| Tool | `Mcp/Tools/*Tool` kế thừa `KairoTool` (`findTask`/`findProject`/`findPage` gộp lỗi không có và không quyền; `briefTasks` + `TaskPresenter::brief`; `eachTask` lô và savepoint; `taskRules`/`taskSchema`/`serviceData` cột chung của tạo, sửa việc, `start` → `start_date`; `fields()`), `Task::scopeVisibleTo` (dùng chung `SearchController`), `PlannerService::agenda`, `freeTime`, `workload`, `InboxService::set`, `MembershipService::sort`, `DocumentService::deletePage($page, $replacement)`, `AuditService::undo(..., MCP_UNDO_SECONDS)`, `Support/PageMarkdown` (`league/commonmark` GFM → JSON Tiptap, JSON → Markdown) | | `Mcp/ReadTaskToolsTest`, `WriteTaskToolsTest`, `TaskColumnsToolsTest`, `SearchAndStoriesToolsTest`, `DeleteUndoToolsTest`, `ProjectToolsTest`, `PageToolsTest`, `ReadOtherToolsTest`, `WriteOtherToolsTest`, `PhaseThreeToolsTest` (`McpTestCase::mcp('tên_tool', [...])`, `data()` đọc structuredContent) |
+| Server, route | `routes/ai.php` (gói `laravel/mcp` tự nạp, ngoài nhóm `web`; `/mcp`: `auth:api`, `CheckToken::using('mcp:use')`, `EnsureAccountActive`, `throttle:mcp`), `Mcp/Servers/KairoServer` (instructions, `$tools`, `$prompts`, `defaultPaginationLength` 100), `AppServiceProvider` (hạn chìa, `defaultScopes`, `authorizationView`, limiter `mcp`, `mcp-register`) | | `Mcp/McpServerTest` |
+| Tool | `Mcp/Tools/*Tool` kế thừa `KairoTool` (`findTask`/`findProject`/`findPage` gộp lỗi không có và không quyền; `briefTasks` + `TaskPresenter::brief`; `eachTask` lô và savepoint; `taskRules`/`taskSchema`/`serviceData` cột chung của tạo, sửa việc, `start` → `start_date`; `fields()`/`presentField`/`presentView`), `Task::scopeVisibleTo` (dùng chung `SearchController`), `FieldService`, `ViewService`, `PlannerService::agenda`, `freeTime`, `workload`, `InboxService::set`, `MembershipService::sort`, `DocumentService::deletePage($page, $replacement)`, `AuditService::undo(..., MCP_UNDO_SECONDS)`, `Support/PageMarkdown` (`league/commonmark` GFM → JSON Tiptap, JSON → Markdown), `Support/HtmlToMarkdown`, `Support/LinkImageEncoder` | | `Mcp/ReadTaskToolsTest`, `WriteTaskToolsTest`, `TaskColumnsToolsTest`, `SearchAndStoriesToolsTest`, `DeleteUndoToolsTest`, `ProjectToolsTest`, `PageToolsTest`, `ReadOtherToolsTest`, `WriteOtherToolsTest`, `PhaseThreeToolsTest`, `ReadLinkToolTest`, `ProjectPersonalizationToolsTest` (`McpTestCase::mcp('tên_tool', [...])`, `data()` đọc structuredContent) |
 | Prompt | `Mcp/Prompts/PlanMyDayPrompt`, `WeeklyReviewPrompt`, `MeetingToTasksPrompt`, `ProjectReportPrompt` | | `Mcp/PhaseThreeToolsTest` |
 | OAuth, Cho phép | Passport (guard `api`, khóa `storage/oauth-*.key` không vào git), `config/mcp.php` (`redirect_domains`) | `mcp/authorize` | `Mcp/McpOAuthTest` (đi trọn luồng, cần khóa), e2e `mcp-oauth.spec.js` |
-| Settings › Integrations | `ConnectedAppController` (`index`, `destroy`; không Policy, mọi truy vấn lọc theo người đăng nhập) | `account/apps` (phần đầu mục `integrations` của `components/settings-dialog`) | `Mcp/ConnectedAppsTest` |
+| Settings › Integrations | `ConnectedAppController` (`index`, `destroy`; không Policy, mọi truy vấn lọc theo người đăng nhập) | `account/apps` (thẻ hướng dẫn kết nối nhanh MCP luôn hiện kèm nút copy `/mcp` và lệnh CLI/client, cùng danh sách ứng dụng đã ủy quyền trong mục `integrations` của `components/settings-dialog`) | `Mcp/ConnectedAppsTest` |
 
 Thêm tool mới: thêm lớp vào `KairoServer::$tools`, gọi Service, Policy có sẵn, không viết luật riêng; tool xóa gắn `#[IsDestructive]`.
 
@@ -129,3 +132,4 @@ Thêm tool mới: thêm lớp vào `KairoServer::$tools`, gọi Service, Policy 
 | 2026-11-26 | Đợt 3 (người dùng: "làm đợt 3 luôn"): `find_free_time` (14 ngày), `get_workload` (31 ngày) theo giờ làm việc, mặc định T2–T6 09:00–17:00, Out of office không có giờ trống, bận = sự kiện không ẩn có độ dài chưa thành việc + khối giờ; `list_meetings`, `get_meeting` (bản chép lời 20.000 ký tự, không trả email người dự), `accept_meeting_suggestions` chỉ thêm, không bỏ; `set_away` khoảng mới tối đa 90 ngày, chưa kết thúc, trả danh sách cũ; `get_project_report` bỏ email trong tên người trùng tên; 4 prompt chỉ dặn agent, ghi gì cũng hỏi trước | Theo rà soát: dữ liệu ghi qua MCP mà không hoàn tác được thì chặn hoặc giới hạn; tham số prompt chỉ nhận ngày, số | Bỏ gợi ý qua MCP; `set_away` không giới hạn. Không có: giờ làm việc qua nửa đêm (Settings không cho lưu) |
 | 2026-12-01 | Tạo dự án trọn gói bằng một prompt: không thêm tool tạo field, Time tracking, Budget, mô tả, tab, không thêm prompt `plan_project`; custom field và Time tracking đi qua Project Template (`list_projects` → `create_project template_id` → `get_project` lấy id field, option → `create_tasks field_values`), Budget, đơn giá đặt trên web | Như MCP V2 của Asana (không tạo field, không Budget, khuyên dùng mẫu); người dùng chốt | Tool `manage_fields`, mở `time_tracking`, `budget` trong `update_project` |
 | 2026-12-01 | Agent tải tệp trên máy qua link dùng một lần (`create_upload_link`), 10 phút, một tệp; nơi gắn như `add_link`; ảnh inline cho page, mô tả việc | Asana MCP không có tool tải lên; nội dung tệp không đi qua AI | Nhận base64; nhận URL để máy chủ tự tải (SSRF); link nhiều tệp |
+| 2026-12-13 | Nâng cấp MCP (WS6–WS8): thẻ hướng dẫn kết nối nhanh MCP luôn hiện ở Settings › Integrations; thêm tool đọc link đa phương thức riêng `read_link` (giữ `get_task`/`get_page` nhẹ; nén GD WebP 1280 px q=80 chọn theo đo thực nghiệm trên ảnh chụp Kairo thật, chống SSRF và kiểm `AttachmentPolicy::view` từng ảnh chống IDOR); mở rộng khỏi chốt 2026-12-01 để thêm `create_field`, `update_field`, `create_view`, `update_view` dùng chung `FieldService`/`ViewService` và mở rộng tóm tắt `tabs` trong `get_project` (`defaultPaginationLength = 100`) | Cho phép agent đọc trọn ngữ cảnh (chữ + ảnh chụp UI) từ 1 URL Kairo trong 1 bước mà không phình tải cho `get_task`/`get_page`, và tự cấu hình custom field/view dự án bằng đúng Service/Policy sẵn có | Nhét ảnh nhị phân vào `get_task`/`get_page`; mở Budget/Time tracking qua MCP |

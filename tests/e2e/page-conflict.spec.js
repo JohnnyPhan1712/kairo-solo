@@ -75,7 +75,7 @@ test('gõ nhanh một mình, mất mạng rồi có lại: không báo nhầm, k
     await text(a).click();
     for (let i = 0; i < 12; i++) {
         await a.keyboard.type('word' + i + ' ', { delay: 20 });
-        await a.waitForTimeout(250);
+        await a.waitForTimeout(320);
     }
     await expect.poll(() => codes.length).toBeGreaterThan(2);
 

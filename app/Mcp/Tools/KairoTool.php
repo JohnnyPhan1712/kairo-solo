@@ -9,9 +9,11 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeBlock;
 use App\Models\User;
+use App\Models\View;
 use App\Services\AuditService;
 use App\Services\PlannerService;
 use App\Services\TaskPresenter;
+use App\Services\ViewService;
 use App\Support\TaskDates;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Builder;
@@ -150,14 +152,43 @@ abstract class KairoTool extends Tool
      */
     protected function fields(Project|User $owner, User $viewer): array
     {
-        return $owner->fields()->with('project')->orderBy('position')->get()->map(fn (Field $f) => [
+        return $owner->fields()->with('project')->orderBy('position')->get()
+            ->map(fn (Field $f) => $this->presentField($f, $viewer))->all();
+    }
+
+    /** Tóm tắt một field (dùng chung cho get_project, get_project_tasks, create_field, update_field). */
+    protected function presentField(Field $f, User $viewer): array
+    {
+        $isSelect = str_ends_with($f->type, 'select');
+
+        return [
             'id' => $f->id,
             'name' => $f->name,
             'type' => $f->type,
             'is_section' => $f->system_key === Field::SECTION,
             'editable' => $f->editableBy($viewer),
-        ] + (str_ends_with($f->type, 'select') ? ['options' => array_map(fn ($o) => ['id' => $o['id'], 'name' => $o['name']], $f->options ?? [])] : [])
-            + ($f->format ? ['format' => $f->format] : []))->all();
+        ] + ($isSelect ? [
+            'options' => array_map(
+                fn ($o) => ['id' => $o['id'], 'name' => $o['name']] + (isset($o['color']) ? ['color' => $o['color']] : []),
+                $f->options ?? [],
+            ),
+            'version' => $f->version(),
+        ] : []) + ($f->format ? ['format' => $f->format] : []);
+    }
+
+    /** Tóm tắt một tab view (dùng chung cho get_project, create_view, update_view). */
+    protected function presentView(View $v): array
+    {
+        $cfg = array_diff_key($v->config ?? [], ['key' => 1]);
+
+        return [
+            'id' => $v->id,
+            'key' => ViewService::key($v),
+            'name' => $v->name,
+            'type' => $v->type,
+            'is_default' => (bool) $v->is_default,
+            'config' => $cfg ?: (object) [],
+        ];
     }
 
     /** Cột chung của create_tasks, update_tasks; luật chép từ TaskRequest. */

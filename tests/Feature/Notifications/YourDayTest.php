@@ -13,7 +13,7 @@ use App\Services\ProjectService;
 use App\Services\TaskService;
 use Illuminate\Support\Facades\Mail;
 
-/** Email buổi sáng "Your day": UC12.02 bước 3 (BR12.02, BR16.03; NFR06). Thứ Năm 2026-11-05. */
+/** Email buổi sáng "Your day": UC12.02 bước 3 (BR12.02, BR16.01; NFR06). Thứ Năm 2026-11-05. */
 class YourDayTest extends NotificationTestCase
 {
     protected function setUp(): void
@@ -50,7 +50,7 @@ class YourDayTest extends NotificationTestCase
         $this->assertCount(0, $this->sent('your-day'));
     }
 
-    public function test_switch_off_and_locked_accounts_get_nothing(): void // BR16.03
+    public function test_switch_off_and_locked_accounts_get_nothing(): void // BR16.01
     {
         $off = $this->person(['daily_digest' => false]);
         $locked = $this->person(['daily_digest' => true, 'is_locked' => true]);

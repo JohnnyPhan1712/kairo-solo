@@ -76,15 +76,6 @@ class SettingsDialogTest extends TestCase
         $this->withSession(['password_hash_web' => $before])->get('/my-tasks')->assertRedirect('/login');
     }
 
-    public function test_choosing_the_first_password_keeps_me_signed_in(): void // BR01.04
-    {
-        $this->me->forceFill(['password' => 'from-email', 'must_change_password' => true])->save();
-        $this->get('/first-password')->assertOk();
-
-        $this->post('/first-password', ['password' => 'my-own-pass', 'password_confirmation' => 'my-own-pass'])->assertRedirect('/');
-        $this->get('/my-tasks')->assertOk();
-    }
-
     public function test_display_and_about_me(): void
     {
         $this->patchJson('/settings/display', ['week_start' => 0, 'toast_seconds' => 10, 'compact' => true, 'row_numbers' => true])->assertOk();

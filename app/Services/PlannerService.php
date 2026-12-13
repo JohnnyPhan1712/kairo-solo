@@ -63,7 +63,7 @@ class PlannerService
                 'date' => $date,
                 'now' => now()->toIso8601String(),
                 'hours' => collect(range(0, 6))->mapWithKeys(fn ($d) => [$d => $hours[$d] ?? null])->all(),
-                'lunch' => $user->lunch_from ? [substr($user->lunch_from, 0, 5), substr($user->lunch_to, 0, 5)] : null, // BR01.08: cả tuần trên lưới
+                'lunch' => $user->lunch_from ? [substr($user->lunch_from, 0, 5), substr($user->lunch_to, 0, 5)] : null, // BR01.07: cả tuần trên lưới
                 'events' => $blocks->concat($busy)->values()->all(),
             ],
             'waiting' => $waiting->all(),
@@ -109,7 +109,7 @@ class PlannerService
     const DEFAULT_HOURS = ['09:00', '17:00'];
 
     /**
-     * Các ngày [$from, $to] (Y-m-d, theo múi giờ người dùng): khung giờ làm việc (UTC, timestamp) kèm giờ nghỉ trưa (BR01.08), hoặc null (ngày nghỉ, Out of office).
+     * Các ngày [$from, $to] (Y-m-d, theo múi giờ người dùng): khung giờ làm việc (UTC, timestamp) kèm giờ nghỉ trưa (BR01.07), hoặc null (ngày nghỉ, Out of office).
      *
      * @return array<string, array{0: int, 1: int, 2: array<int, array{0: int, 1: int}>}|null>
      */

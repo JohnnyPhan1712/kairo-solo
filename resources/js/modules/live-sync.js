@@ -62,7 +62,7 @@ export default function register(Alpine) {
         for (const el of document.querySelectorAll('[x-data^="taskView("]')) {
             try {
                 const v = Alpine.$data(el);
-                if (v && (v.drag || v.tlDrag || v.colDrag || v.docDrag || v.sortDrag !== null || v.listDrag !== null || v.colSizing)) return true;
+                if (v && (v.drag || v.tlDrag || v.colDrag || v.docDrag || v.secDrag || v.tabDrag || v.sortDrag !== null || v.listDrag !== null || v.colSizing)) return true;
             } catch {}
         }
         return false;

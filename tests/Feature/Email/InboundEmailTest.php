@@ -26,7 +26,7 @@ use RuntimeException;
 use Tests\SignedMail;
 use Tests\TestCase;
 
-/** Email thành việc qua webhook Mailgun: UC13.08 (BR13.10, BR16.03, NFR05, NFR08). */
+/** Email thành việc qua webhook Mailgun: UC13.08 (BR13.10, BR16.01, NFR05, NFR08). */
 class InboundEmailTest extends TestCase
 {
     use RefreshDatabase;
@@ -305,7 +305,7 @@ class InboundEmailTest extends TestCase
         $this->assertSame(1, $this->tasksOf($this->me)->count());
     }
 
-    // ---------- BR16.03 và người nhận ----------
+    // ---------- BR16.01 và người nhận ----------
 
     public function test_locked_account_is_skipped_with_200(): void
     {

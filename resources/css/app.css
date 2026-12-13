@@ -198,6 +198,42 @@
 }
 
 @layer components {
+    /* Giữ nguyên DOM các tab đã mở nhưng ẩn khỏi bố cục, vẽ lại và a11y để chuyển tab < 50 ms (WS4) */
+    .tab-inactive {
+        content-visibility: hidden !important;
+        contain: strict !important;
+        position: absolute !important;
+        inset: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        z-index: -1 !important;
+    }
+    /* Trì hoãn bố cục/vẽ các hàng & thẻ ngoài khung nhìn; tự gỡ contain khi mở popover/date-picker hoặc đang kéo thanh Gantt */
+    .task-row {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 36px;
+    }
+    .task-row:has(.dp-open, [data-pop-open]) {
+        content-visibility: visible;
+        contain: none;
+    }
+    .board-card {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 96px;
+    }
+    .board-card:has(.dp-open, [data-pop-open]) {
+        content-visibility: visible;
+        contain: none;
+    }
+    [data-tl-row] > [data-tl-left] {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 36px;
+    }
+    [data-tl-row]:has(.dp-open, [data-pop-open], [data-open]) > [data-tl-left] {
+        content-visibility: visible;
+        contain: none;
+    }
+
     /* Route ink: set data-route="1..16" on any element, children read --ink. */
     [data-route='1'], .route-1 { --ink: var(--r1); }
     [data-route='2'], .route-2 { --ink: var(--r2); }
@@ -748,6 +784,8 @@
         cursor: grabbing;
         outline: 2px solid var(--accent);
         outline-offset: 1px;
+        box-shadow: 0 6px 18px -4px var(--shade);
+        opacity: 0.92;
     }
     /* The ends of a bar change one date; the dot after it starts a link. */
     /* The dates of the hovered or picked bar on the axis (Asana's Gantt): a blue band over the weeks row */
@@ -771,7 +809,7 @@
         position: absolute;
         top: 0;
         bottom: 0;
-        width: 7px;
+        width: min(7px, 24%);
         cursor: ew-resize;
     }
     .tl-dot {
@@ -1581,20 +1619,45 @@
     .rte.is-moving .rte-dropcursor {
         display: none;
     }
+    /* WS5: bảng kiểu Notion — cuộn ngang gọn trong .tableWrapper, đệm rộng, tự xuống dòng URL/email dài, kéo giãn cột & nút điều khiển cạnh bảng */
+    .rte .tableWrapper {
+        overflow-x: auto;
+        max-width: 100%;
+        margin: 0.85rem 0;
+        padding: 12px 26px 26px 0;
+    }
+    @media (max-width: 767px) {
+        .rte .tableWrapper {
+            padding: 8px 0 18px 0;
+        }
+    }
     .rte table {
         width: 100%;
+        margin: 0;
         border-collapse: collapse;
         table-layout: fixed;
     }
     .rte th,
     .rte td {
         position: relative;
-        padding: 0.35em 0.6em;
+        min-width: 64px;
+        padding: 0.5rem 0.75rem;
         border: 1px solid var(--line-strong);
         vertical-align: top;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+    .rte th > p,
+    .rte td > p {
+        margin: 0.15em 0;
+    }
+    .rte th a,
+    .rte td a {
+        overflow-wrap: anywhere;
+        word-break: break-word;
     }
     .rte th {
-        background: var(--raised);
+        background: var(--rail);
         font-weight: 600;
         text-align: left;
     }
@@ -1604,6 +1667,106 @@
         inset: 0;
         background: color-mix(in oklch, var(--accent) 18%, transparent);
         pointer-events: none;
+    }
+    .rte .column-resize-handle {
+        position: absolute;
+        top: 0;
+        bottom: -1px;
+        right: -2px;
+        z-index: 20;
+        width: 4px;
+        background: var(--accent);
+        pointer-events: none;
+    }
+    .rte .ProseMirror.resize-cursor,
+    .rte .ProseMirror.resize-cursor * {
+        cursor: col-resize !important;
+    }
+    .rte-tbl-ctrl {
+        position: absolute;
+        z-index: 15;
+        display: grid;
+        place-items: center;
+        border-radius: 4px;
+        border: 1px solid var(--line);
+        background: var(--hover);
+        color: var(--fg-3);
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .rte-tbl-ctrl[hidden] {
+        display: none;
+    }
+    .rte-tbl-ctrl:hover,
+    .rte-tbl-ctrl:focus-visible {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent-text);
+    }
+    .rte-tbl-add-col {
+        width: 18px;
+    }
+    .rte-tbl-add-row {
+        height: 18px;
+    }
+    .rte-tbl-row-grip {
+        width: 16px;
+        height: 22px;
+        background: var(--panel);
+        border-color: var(--line-strong);
+        box-shadow: 0 2px 6px -2px var(--shade);
+    }
+    .rte-tbl-col-grip {
+        width: 22px;
+        height: 16px;
+        background: var(--panel);
+        border-color: var(--line-strong);
+        box-shadow: 0 2px 6px -2px var(--shade);
+    }
+    .rte-tbl-col-grip svg {
+        transform: rotate(90deg);
+    }
+    .rte-tbl-menu {
+        position: fixed;
+        z-index: 60;
+        min-width: 184px;
+        margin: 0;
+        padding: 4px;
+        border-radius: 0.5rem;
+        border: 1px solid var(--line-strong);
+        background: var(--raised);
+        box-shadow: 0 18px 40px -10px var(--shade);
+        list-style: none;
+    }
+    .rte-tbl-menu-item {
+        display: flex;
+        width: 100%;
+        height: 2rem;
+        align-items: center;
+        padding: 0 0.5rem;
+        border: 0;
+        border-radius: 0.375rem;
+        background: transparent;
+        font-size: 13px;
+        color: var(--fg);
+        text-align: left;
+        cursor: pointer;
+    }
+    .rte-tbl-menu-item:hover:not(:disabled),
+    .rte-tbl-menu-item:focus-visible:not(:disabled) {
+        background: var(--hover);
+        outline: none;
+    }
+    .rte-tbl-menu-item.is-danger {
+        color: var(--danger);
+    }
+    .rte-tbl-menu-item:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .rte-tbl-menu-sep {
+        margin: 4px 0;
+        border-top: 1px solid var(--line);
     }
     /* The hint on an empty line ("Start typing, or type / ..."). */
     .rte .is-empty::before {
@@ -1950,7 +2113,7 @@
     line-height: 16px;
     letter-spacing: 0.02em;
 }
-/* Lunch break (BR01.08): a quiet band under the blocks, one label on the time axis */
+/* Lunch break (BR01.07): a quiet band under the blocks, one label on the time axis */
 .lunch-band {
     position: absolute;
     left: 0;

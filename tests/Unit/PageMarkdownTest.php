@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Support\Html;
 use App\Support\PageMarkdown;
 use PHPUnit\Framework\TestCase;
 
@@ -125,5 +126,31 @@ MD;
         $this->assertSame("Hi @Ann noted\n\nkept\n", PageMarkdown::toMarkdown($doc));
         $this->assertSame("Hi @Ann noted\nkept", PageMarkdown::text($doc));
         $this->assertSame("\n", PageMarkdown::toMarkdown(null));
+    }
+
+    public function test_table_colwidth_is_sanitized_in_html_and_exported_cleanly_in_markdown(): void
+    {
+        $clean = Html::clean('<table><tbody><tr><th colwidth="240">Col A</th><th colwidth="120,180">Col B</th><td colwidth="0">Zero</td><td colwidth="200px;onclick=1">Bad</td></tr></tbody></table>');
+        $this->assertStringContainsString('colwidth="240"', $clean);
+        $this->assertStringContainsString('colwidth="120,180"', $clean);
+        $this->assertStringNotContainsString('colwidth="0"', $clean);
+        $this->assertStringNotContainsString('onclick', $clean);
+
+        $doc = ['type' => 'doc', 'content' => [
+            ['type' => 'table', 'content' => [
+                ['type' => 'tableRow', 'content' => [
+                    ['type' => 'tableHeader', 'attrs' => ['colspan' => 1, 'rowspan' => 1, 'colwidth' => [240]], 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Name']]]]],
+                    ['type' => 'tableHeader', 'attrs' => ['colspan' => 1, 'rowspan' => 1, 'colwidth' => [320]], 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Link']]]]],
+                ]],
+                ['type' => 'tableRow', 'content' => [
+                    ['type' => 'tableCell', 'attrs' => ['colspan' => 1, 'rowspan' => 1, 'colwidth' => [240]], 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Alpha']]]]],
+                    ['type' => 'tableCell', 'attrs' => ['colspan' => 1, 'rowspan' => 1, 'colwidth' => [320]], 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'https://example.com']]]]],
+                ]],
+            ]],
+        ]];
+        $md = PageMarkdown::toMarkdown($doc);
+        $this->assertStringContainsString('| Name | Link |', $md);
+        $this->assertStringContainsString('| Alpha | https://example.com |', $md);
+        $this->assertStringNotContainsString('colwidth', $md);
     }
 }

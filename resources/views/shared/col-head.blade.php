@@ -1,16 +1,17 @@
 {{-- One column heading of List and Documents (plan 3). Drag it to move the column (an accent line shows where it lands),
      drag its right edge to resize it (80–600px), click the name to sort (ascending, descending, off), ∨ for the
      column menu. Edit and Delete field open the field dialog that already exists. Sits in taskView, in x-for="c in visibleCols". --}}
+@php $sm = $sortMap ?? 'tabData.listSortDir'; @endphp
 <div class="group/col relative flex h-full min-w-0 items-center border-l border-line pl-2 pr-0.5" role="columnheader"
-     :aria-sort="{ asc: 'ascending', desc: 'descending' }[sortDir(colSort(c))] || null"
+     :aria-sort="{ asc: 'ascending', desc: 'descending' }[{{ $sm }}[c.key]] || null"
      draggable="true" @dragstart="colSizing ? $event.preventDefault() : (colDrag = c.key)" @dragend="colDrag = colOver = null"
      @dragover.prevent="colDrag && (colOver = { key: c.key, after: $event.clientX > $el.getBoundingClientRect().left + $el.offsetWidth / 2 })" @drop.prevent="dropCol(c.key, colOver && colOver.after)"
      :class="[colDrag === c.key && 'opacity-50', colOver && colOver.key === c.key && colDrag !== c.key && (colOver.after ? 'shadow-[inset_-2px_0_0_var(--accent)]' : 'shadow-[inset_2px_0_0_var(--accent)]')]">
-    <button type="button" class="-mx-1 flex h-7 min-w-0 items-center gap-1 rounded px-1" :class="colSort(c) ? 'hover:bg-hover hover:text-fg-2' : 'cursor-grab'"
-            @click="!colSizing && colSort(c) && cycleSort(colSort(c))" :title="colSort(c) ? 'Sort by ' + c.label : 'Drag to move'">
+    <button type="button" class="-mx-1 flex h-7 min-w-0 items-center gap-1 rounded px-1" :class="({{ $sm }}[c.key] !== undefined || c.key !== 'plan') ? 'hover:bg-hover hover:text-fg-2' : 'cursor-grab'"
+            @click="!colSizing && colSort(c) && cycleSort(colSort(c))" :title="'Sort by ' + c.label">
         <span class="truncate" x-text="c.label"></span><x-icon name="lock" :size="11" class="shrink-0" x-show="c.field && mode === 'my'" /><span x-show="c.field && c.field.access && c.field.access !== 'all'" x-cloak class="shrink-0" :class="c.field && c.field.locked ? 'text-fg-3' : 'text-accent-text'" :title="c.field && $store.tasks.lockHint(c.field)"><x-icon name="lock" :size="11" /></span><span x-show="mode === 'project' && ['assignee', 'due', 'estimate'].includes(c.key) && ($store.tasks.colRule(code, c.key) || {}).access && $store.tasks.colRule(code, c.key).access !== 'all'" x-cloak class="shrink-0" :class="$store.tasks.colLocked(code, c.key) ? 'text-fg-3' : 'text-accent-text'" :title="$store.tasks.colHint(code, c.key)"><x-icon name="lock" :size="11" /></span>
-        <span x-show="sortDir(colSort(c)) === 'asc'" class="text-accent-text"><x-icon name="arrow-up" :size="12" /></span>
-        <span x-show="sortDir(colSort(c)) === 'desc'" x-cloak class="text-accent-text"><x-icon name="arrow-down" :size="12" /></span>
+        <span x-show="{{ $sm }}[c.key] === 'asc'" class="text-accent-text"><x-icon name="arrow-up" :size="12" /></span>
+        <span x-show="{{ $sm }}[c.key] === 'desc'" x-cloak class="text-accent-text"><x-icon name="arrow-down" :size="12" /></span>
     </button>
     <x-popover class="ml-auto shrink-0" align="right" panel-class="w-56 p-1">
         <x-slot:trigger>

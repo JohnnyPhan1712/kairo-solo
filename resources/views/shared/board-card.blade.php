@@ -1,11 +1,11 @@
 {{-- Board: one card (`t` in column `g`). $cell: JS for the swimlane cell it is in (`null` without a subgroup); a drop or
      Move up / Move down works inside it and sets both fields. --}}
 <article data-task-item class="board-card group/card row-hover flex cursor-pointer flex-col rounded-lg border border-line bg-panel" tabindex="0" :draggable="canOrder" @dragstart="drag = t.id" @dragend="drag = over = rowOver = null"
-         @dragover.prevent="drag && (over = g.key, rowAt($event, t))" @drop.prevent.stop="dropRow(t, g, {{ $cell }})"
-         :class="[cardClass, drag === t.id && 'opacity-50', sel.includes(t.id) && '!border-accent !bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[0_2px_0_var(--accent)]' : 'shadow-[0_-2px_0_var(--accent)]')]" @click.capture="modClick($event, t, false)" @click="$event.target.closest('button, input, [data-card-edit]') || rowClick($event, t, false)" data-longpress @contextmenu="taskMenuAt($event, t)" @keydown.enter="$event.target === $el && (panel = t.id)">
+         @dragover.prevent="secDrag ? secAt($event, g.key, 'x') : (drag && (over = g.key, rowAt($event, t)))" @drop.prevent.stop="secDrag ? dropSection(g.key) : (drag && dropRow(t, g, {{ $cell }}))"
+         :class="[tabData.boardCardClass, drag === t.id && 'opacity-50', sel.includes(t.id) && '!border-accent !bg-accent-soft', rowOver && rowOver.id === t.id && drag !== t.id && (rowOver.after ? 'shadow-[0_2px_0_var(--accent)]' : 'shadow-[0_-2px_0_var(--accent)]')]" @click.capture="modClick($event, t, false)" @click="$event.target.closest('button, input, [data-card-edit]') || rowClick($event, t, false)" data-longpress @contextmenu="taskMenuAt($event, t)" @keydown.enter="$event.target === $el && (panel = t.id)">
     <div class="flex items-start gap-2">
         <x-task-check class="mt-px" />
-        <p class="min-w-0 font-medium leading-snug" :class="[t.status === 'done' && 'text-fg-3 line-through', board.wrapTaskName ? '[overflow-wrap:anywhere]' : 'truncate']" x-text="t.title" :title="board.wrapTaskName ? null : t.title"></p>
+        <p class="min-w-0 font-medium leading-snug" :class="[t.status === 'done' && 'text-fg-3 line-through', tabData.boardWrap ? '[overflow-wrap:anywhere]' : 'truncate']" x-text="t.title" :title="tabData.boardWrap ? null : t.title"></p>
 
         <x-popover panel-class="w-44 p-1" align="right" class="-mr-1.5 ml-auto shrink-0" x-show="canOrder">
             <x-slot:trigger>
@@ -16,8 +16,9 @@
         </x-popover>
     </div>
     {{-- Body: the fields Options > Show/hide fields keeps (cfg.board.fields), in its order --}}
-    <div x-show="cardFields.some((c) => c.show && (c.key === 'project' || (c.field && cardValue(t, c.field).length)))" class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px]">
-        <template x-for="c in cardFields.filter((c) => c.show)" :key="c.key">
+    <template x-if="tabData.boardShownFields.length">
+    <div x-show="tabData.boardShownFields.some((c) => c.key === 'project' || (c.field && cardValue(t, c.field).length))" class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px]">
+        <template x-for="c in tabData.boardShownFields" :key="c.key">
             <span class="contents">
                 <span x-show="c.key === 'project' && t.project" class="inline-flex h-6 min-w-0 items-center gap-2 rounded-md bg-raised px-2" :data-route="$store.tasks.route(t.project)"><span class="dot-route shrink-0"></span><span class="truncate" x-text="$store.tasks.pname(t.project)"></span></span>
                 <span x-show="c.key === 'project' && !t.project" class="inline-flex items-center gap-1.5 text-fg-2"><x-icon name="lock" :size="13" class="text-fg-3" />Only me</span>
@@ -27,6 +28,7 @@
             </span>
         </template>
     </div>
+    </template>
     {{-- Footer: always the assignee and the due date, edited here without opening the panel; read-only for who cannot edit the task --}}
     <div class="flex min-h-6 items-center gap-1.5 text-[12px]">
         <div data-card-edit class="contents">
@@ -73,9 +75,9 @@
             <span x-text="t.subtasks.length"></span><x-icon name="git-branch" :size="13" /><x-icon name="chevron-down" :size="12" class="transition-transform" x-bind:class="boardSubsOpen(t) && 'rotate-180'" />
         </button>
     </div>
-    {{-- Subtasks in the card: check, name (click to rename), due date (a calendar on hover when it has none) and assignee;
-         "+ Add subtask" opens a "Write a task name" row with a date and a person. Only who can edit the task changes them. --}}
-    <div x-show="t.subtasks.length && boardSubsOpen(t)" x-cloak class="-mx-1 border-t border-line pt-1" data-card-edit>
+    {{-- Subtasks in the card: chỉ dựng DOM khi người dùng mở danh sách việc con trên thẻ --}}
+    <template x-if="t.subtasks.length && boardSubsOpen(t)">
+    <div class="-mx-1 border-t border-line pt-1" data-card-edit>
         <ul class="flex flex-col" :aria-label="'Subtasks of ' + t.title">
             <template x-for="s in subsShown(t)" :key="s.id">
                 <li data-task-item class="group/sub flex h-7 min-w-0 items-center gap-1.5 rounded px-1 text-[12px] hover:bg-hover" x-data="{ ed: false }" @contextmenu.stop="const st = $store.tasks.get(s.id); st && taskMenuAt($event, st)">
@@ -131,4 +133,5 @@
             </div>
         </template>
     </div>
+    </template>
 </article>

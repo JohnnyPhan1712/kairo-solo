@@ -352,7 +352,8 @@ export const migrateTab = (v) => {
     const docs = v.type === 'files' ? { type: 'documents', name: v.name === 'Files' ? 'Documents' : v.name } : {};
     // An empty object comes back from the server as [], and field ids as its indexes would leave holes
     const filters = Object.fromEntries(Object.entries(v.config?.filters || {}).filter(([, r]) => r));
-    return { ...v, ...docs, config: { ...newConfig(), ...v.config, filters } };
+    const hiddenGroups = Array.isArray(v.config?.hiddenGroups) ? v.config.hiddenGroups.map(String) : [];
+    return { ...v, ...docs, config: { ...newConfig(), ...v.config, filters, hiddenGroups } };
 };
 
 // Columns that are real task columns (plan 2.1); custom fields come after them. only: My tasks or a project.
@@ -417,7 +418,7 @@ export const CARD_SIZES = { small: 'gap-1.5 px-2 py-1.5 text-[12px]', medium: 'g
 // ([{ key, dir }], [] = Custom order), group and subgroup ('' = none) with their order (groupDir, subgroupDir: custom,
 // asc, desc; missing = custom), columns ([{ key, show, w }], null = the defaults until someone changes them; w in px) and
 // whether subtasks start open.
-export const newConfig = () => ({ quick: [], filters: {}, sort: [], group: 'section', subgroup: '', columns: null, subtasks: 'collapsed' });
+export const newConfig = () => ({ quick: [], filters: {}, sort: [], group: 'section', subgroup: '', columns: null, subtasks: 'collapsed', hiddenGroups: [] });
 export const newView = (type, name) => ({ id: 'v' + Math.random().toString(36).slice(2, 8), type, name: name || VIEW_TYPES[type].label, icon: VIEW_TYPES[type].icon, config: newConfig() });
 // A Page tab keeps the whole config too: the hidden toolbar still reads it.
 export const pageView = (page) => ({ ...newView('page'), config: { ...newConfig(), page } });
@@ -425,7 +426,7 @@ export const pageView = (page) => ({ ...newView('page'), config: { ...newConfig(
 // Tabs live on the server (modules/organize.js): window.taskState.views holds them. My tasks keeps every change; a
 // project only what "Save view" saved (its other changes stay in the page until then).
 export const loadViews = (scope) => window.taskState?.views?.[scope] || null;
-// Column widths of the list, like Asana: every column has a floor and a ceiling (ViewController::WIDTHS keeps the same).
+// Column widths of the list, like Asana: every column has a floor and a ceiling (ViewService::WIDTHS keeps the same).
 // Name (cfg.nameW) fills the free space until it is resized; the other columns keep their px in cfg.columns.
 export const NAME_MIN = 240;
 export const NAME_MAX = 800;

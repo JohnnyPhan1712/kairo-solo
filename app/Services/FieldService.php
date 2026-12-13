@@ -140,6 +140,34 @@ class FieldService
             $this->having($options, $id), fn ($o) => $o['id'] !== $id)));
     }
 
+    /** Đổi thứ tự option (kể cả section, BR04.03): `ids` phải gồm đúng các option đang có, version lệch hoặc danh sách cũ trả 409. */
+    public function reorderOptions(Field $field, array $ids, ?string $version = null): ?string
+    {
+        return DB::transaction(function () use ($field, $ids, $version) {
+            $locked = Field::lockForUpdate()->findOrFail($field->id);
+            if (! str_ends_with($locked->type, 'select')) {
+                $this->fail('options', 'Only select fields have options.');
+            }
+            $stale = 'Someone else changed these '.($locked->system_key === Field::SECTION ? 'sections' : 'options').'. The latest list is loaded.';
+            abort_if($version !== null && $version !== $locked->version(), 409, $stale);
+            $byId = [];
+            foreach ($locked->options ?? [] as $o) {
+                $byId[$o['id']] = $o;
+            }
+            $existing = array_keys($byId);
+            $sortedExisting = $existing;
+            $sortedIds = array_values($ids);
+            sort($sortedExisting);
+            sort($sortedIds);
+            abort_unless($sortedExisting === $sortedIds, 409, $stale);
+
+            $ordered = array_map(fn (string $id) => $byId[$id], $ids);
+            $locked->update(['options' => $ordered]);
+
+            return null;
+        });
+    }
+
     /** Khóa dòng field, kiểm version với bản trong CSDL rồi lưu danh sách mới qua update() (giữ BR04.03, BR04.04, Undo). */
     private function onOptions(Field $field, ?string $version, callable $edit): ?string
     {

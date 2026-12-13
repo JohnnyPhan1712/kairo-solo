@@ -109,6 +109,19 @@ class FieldController extends Controller
         return $this->saved($request, $field, $this->fields->removeOption($field, $option, $data['version'] ?? null));
     }
 
+    /** Đổi thứ tự option (section hoặc select field) kèm optimistic concurrency qua `Field::version()` (409 khi cũ). */
+    public function orderOptions(Request $request, Field $field)
+    {
+        $this->authorize('manage', $field);
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'string', 'max:20', 'distinct'],
+            'version' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        return $this->saved($request, $field, $this->fields->reorderOptions($field, $data['ids'], $data['version'] ?? null));
+    }
+
     private function saved(Request $request, Field $field, ?string $batch)
     {
         return response()->json(['field' => $this->shape->field($field->fresh(), $request->user()), 'batch_id' => $batch]);

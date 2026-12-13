@@ -20,15 +20,14 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 
-/** Tài khoản không bị xóa, chỉ bị khóa (BR16.03). role, is_locked, token chỉ gán tường minh. */
+/** Tài khoản không bị xóa, chỉ bị khóa (BR16.01). role, is_locked, token chỉ gán tường minh. */
 #[Fillable([
     'name', 'email', 'password', 'timezone',
     'remind_week_before', 'remind_day_before', 'remind_hour_before', 'remind_at_due', 'daily_digest', 'mention_digest', 'notify_unblocked', 'timesheet_reminder', 'timesheet_reminded_on',
     'time_tracking', 'timesheet_remind_day', 'timesheet_remind_at', 'timesheet_prepopulate', // 2026-11-30
     'about', 'week_start', 'toast_seconds', 'compact', 'row_numbers', 'notify_paused_until', 'browser_notify', 'away_pause', // Đợt 25
     'nav', 'quiet_on', 'quiet_from', 'quiet_to', 'quiet_days', 'email_assigned', 'email_comments', 'email_completed', 'weekly_overdue', // Đợt 26
-    'day_review', 'lunch_from', 'lunch_to', // BR01.08
-    'must_change_password', // 2026-11-21: tài khoản do quản trị viên cấp, mật khẩu tự sinh
+    'day_review', 'lunch_from', 'lunch_to', // BR01.07
 ])]
 #[Hidden(['password', 'remember_token', 'inbox_token', 'calendar_token'])]
 class User extends Authenticatable implements OAuthenticatable
@@ -74,7 +73,7 @@ class User extends Authenticatable implements OAuthenticatable
         });
     }
 
-    /** UC01.01, UC16.01: tạo tài khoản; dữ liệu mặc định (User::created) cùng thành hoặc cùng hỏng. Đăng ký và quản trị viên cùng dùng. */
+    /** UC01.01: tạo tài khoản; dữ liệu mặc định (User::created) cùng thành hoặc cùng hỏng. */
     public static function open(array $attributes): self
     {
         return DB::transaction(fn () => self::create($attributes));
@@ -95,7 +94,6 @@ class User extends Authenticatable implements OAuthenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'must_change_password' => 'boolean', // 2026-11-21
             'is_locked' => 'boolean',
             'calendar_token' => 'encrypted', // 2026-11-29: link iCal lịch kế hoạch (NFR05)
             'doc_categories' => 'array',
@@ -208,7 +206,7 @@ class User extends Authenticatable implements OAuthenticatable
     }
 
     /**
-     * BR01.08: giờ làm từng thứ, [giờ bắt đầu, giờ kết thúc, giờ nghỉ trưa nằm trong giờ làm hoặc null], dạng H:i.
+     * BR01.07: giờ làm từng thứ, [giờ bắt đầu, giờ kết thúc, giờ nghỉ trưa nằm trong giờ làm hoặc null], dạng H:i.
      * $rows: các dòng working_hours đã nạp sẵn (eager load); không truyền thì đọc mới từ CSDL.
      *
      * @param  \Illuminate\Database\Eloquent\Collection<int, WorkingHour>|null  $rows

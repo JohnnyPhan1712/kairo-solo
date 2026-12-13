@@ -1,6 +1,7 @@
 // Thành phần nhỏ dùng ở nhiều trang: thanh Now, popover, độ rộng panel việc, bộ chọn ngày (Đợt 20).
 import { pad, iso, MONTHS, weekStart } from './helpers.js';
 import { api } from '../common/utils.js';
+import { popManager } from '../common/popover-manager.js';
 
 export default function register(Alpine) {
     // Thẻ Schedule ở thanh dưới góc phải (BR06.11, như Asana): mỗi khối giờ đang chạy của việc chưa xong một thẻ, đếm ngược tới hết khối;
@@ -73,13 +74,28 @@ export default function register(Alpine) {
         pos: '',
         held: false, // x-popover stay: the last press was inside
         right: opts.right === true,
+        stay: opts.stay === true,
         extraH: opts.extraH || 0, // chỗ chừa cho nội dung cao thêm sau khi mở (x-attach-menu: bước Attach a page)
+        _pm: null,
+        init() {
+            this._pm = {
+                root: this.$root,
+                stay: this.stay,
+                held: false,
+                pop: () => this.$refs.pop,
+                follow: () => this.follow(),
+                close: () => this.close(),
+            };
+        },
+        destroy() {
+            popManager.close(this._pm);
+        },
         toggle() {
             this.open ? this.close() : this.show();
         },
         show() {
             this.open = true;
-            this.$dispatch('popover-open', this.$root); // Đợt 26: popup khác (popover, date picker) tự đóng
+            if (this._pm) popManager.open(this._pm);
             this.$nextTick(() => place(this));
         },
         follow() {
@@ -87,6 +103,7 @@ export default function register(Alpine) {
         },
         close() {
             this.open = false;
+            popManager.close(this._pm);
         },
     }));
 
@@ -252,6 +269,22 @@ export default function register(Alpine) {
         draft: { date: '', time: '', timeOn: false, start: '', startTime: '', hasStart: false, edge: 'due' },
         year: 0,
         month: 0,
+        _pm: null,
+        init() {
+            this._pm = {
+                root: this.$root,
+                stay: false,
+                pop: () => this.$refs.pop,
+                close: () => this.close(),
+            };
+        },
+        destroy() {
+            popManager.close(this._pm);
+        },
+        close() {
+            this.open = false;
+            popManager.close(this._pm);
+        },
 
         // Now as the wall clock of the Profile's time zone (the browser's when it has none)
         nowDate() {
@@ -371,7 +404,7 @@ export default function register(Alpine) {
             this.month = d.getMonth();
         },
         toggle() {
-            if (this.open) return (this.open = false);
+            if (this.open) return this.close();
             const t = this.ofTask && this.ofTask();
             const st0 = Alpine.store('tasks');
             if (t && st0.colLocked(t.project, 'due')) return this.$dispatch('app-toast', { kind: 'error', text: st0.colHint(t.project, 'due') }); // Đợt 20
@@ -390,7 +423,7 @@ export default function register(Alpine) {
             }
             this.show(this.draft.date);
             this.open = true;
-            this.$dispatch('popover-open', this.$root); // Đợt 26: mỗi lúc chỉ một popup mở
+            if (this._pm) popManager.open(this._pm);
             this.$nextTick(() => place(this));
         },
         // The draft becomes the value (and the task's start date) at once. A start date on or after the due date is dropped.
@@ -499,12 +532,12 @@ export default function register(Alpine) {
                 Object.assign(this.draft, { date: '', time: '', start: '', startTime: '', hasStart: false, edge: 'due', timeOn: false });
                 this.value = '';
                 Alpine.store('tasks').clearPlan(pt);
-                this.open = false;
+                this.close();
                 return;
             }
             Object.assign(this.draft, { date: '', time: '', start: '', startTime: '', hasStart: false, edge: 'due', timeOn: close ? false : this.draft.timeOn });
             this.apply();
-            if (close) this.open = false;
+            if (close) this.close();
         },
     }));
 }

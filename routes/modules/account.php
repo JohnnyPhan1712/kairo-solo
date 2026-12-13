@@ -5,7 +5,7 @@
 //   GET, PATCH   /profile                (hồ sơ, mật khẩu, múi giờ, giờ làm việc)
 //   POST, DELETE /settings/emails        (email phụ; GET .../verify có chữ ký)
 //   Đăng ký, đăng nhập, đăng xuất: routes/auth.php (Breeze)
-//   Không có xóa tài khoản: tài khoản chỉ bị khóa (BR16.03)
+//   Không có xóa tài khoản: tài khoản chỉ bị khóa (BR16.01)
 
 use App\Http\Controllers\ConnectedAppController;
 use App\Http\Controllers\ProfileController;

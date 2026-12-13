@@ -98,7 +98,7 @@ class MembershipService
             return false;
         }
         InboxNotification::send($user->id, 'added', null, $by->id, ['project_id' => $project->id, 'project' => $project->name, 'role' => $role]);
-        if ($user->is_locked) { // BR16.03: tài khoản bị khóa không nhận email; mở khóa thì đã ở trong dự án
+        if ($user->is_locked) { // BR16.01: tài khoản bị khóa không nhận email; mở khóa thì đã ở trong dự án
             return true;
         }
         try {

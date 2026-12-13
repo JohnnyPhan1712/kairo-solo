@@ -13,7 +13,7 @@ use App\Services\ProjectService;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Email @mention và trả lời: UC12.02 bước 4 (BR09.01, BR12.02, BR16.03). Mọi người trong test không bật email buổi sáng.
+ * Email @mention và trả lời: UC12.02 bước 4 (BR09.01, BR12.02, BR16.01). Mọi người trong test không bật email buổi sáng.
  * $owner tạo dự án và việc, $assignee được giao, $talker bình luận trước, $bystander chỉ là thành viên,
  * $author viết bình luận mới, $viewer là Chỉ xem.
  */
@@ -167,7 +167,7 @@ class MentionsTest extends NotificationTestCase
         $sent[$this->assignee->email]->assertDontSeeInText('own-comment'); // tác giả không tự nhận
     }
 
-    public function test_switch_off_and_locked_accounts_get_nothing(): void // BR16.03
+    public function test_switch_off_and_locked_accounts_get_nothing(): void // BR16.01
     {
         $this->assignee->update(['mention_digest' => false, 'email_comments' => false]); // Đợt 26: bình luận có công tắc riêng
         $this->owner->forceFill(['is_locked' => true])->save();

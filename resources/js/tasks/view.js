@@ -11,6 +11,42 @@ import { mix } from '../common/utils.js';
 import { iso, dayNum, criticalPath, clone, flip, FIELD_TYPES, NUMBER_FORMATS, fmtNumber, newFormat, VIEW_TYPES, EMBED_SOURCES, DEFAULT_TABS, migrateTab, newView, pageView, loadViews, saveViews, autoInk, recall, keep } from './helpers.js';
 
 
+// So sánh nông danh sách nhóm/cột/hàng để tab keep-alive không dựng lại x-for khi quay lại mà dữ liệu không đổi (WS4).
+const sameGroups = (a, b) => !!a && a.length === b.length && a.every((x, i) => {
+    const y = b[i];
+    if (x.key !== y.key || x.label !== y.label || x.color !== y.color) return false;
+    if (x.tasks.length !== y.tasks.length || !x.tasks.every((t, j) => t.id === y.tasks[j].id)) return false;
+    if (!!x.subs !== !!y.subs) return false;
+    return !x.subs || sameGroups(x.subs, y.subs);
+});
+const sameCols = (a, b) => !!a && a.length === b.length && a.every((x, i) => x.key === b[i].key && x.w === b[i].w && x.label === b[i].label && x.show === b[i].show);
+const sameTlRows = (a, b) => !!a && a.length === b.length && a.every((x, i) => {
+    const y = b[i];
+    if (x.key !== y.key || x.kind !== y.kind || x.y !== y.y || x.t?.id !== y.t?.id) return false;
+    if (x.g?.key !== y.g?.key || x.g?.label !== y.g?.label || x.g?.color !== y.g?.color) return false;
+    if (x.g?.tasks?.length !== y.g?.tasks?.length) return false;
+    if (x.g?.tasks && !x.g.tasks.every((t, j) => t.id === y.g.tasks[j]?.id)) return false;
+    if (x.sg?.key !== y.sg?.key || x.sg?.label !== y.sg?.label || x.sg?.color !== y.sg?.color) return false;
+    if (x.sg?.tasks?.length !== y.sg?.tasks?.length) return false;
+    return !x.sg?.tasks || x.sg.tasks.every((t, j) => t.id === y.sg.tasks[j]?.id);
+});
+const sameTlArrows = (a, b) => !!a && a.length === b.length && a.every((x, i) => x.key === b[i].key && x.d === b[i].d && x.bad === b[i].bad);
+const sameCalWeeks = (a, b) => !!a && a.length === b.length && a.every((x, i) => {
+    const y = b[i];
+    if (x.open !== y.open || x.lanes !== y.lanes || x.days.length !== y.days.length) return false;
+    if (!x.days.every((d, j) => d.iso === y.days[j]?.iso && d.out === y.days[j]?.out)) return false;
+    if (x.more.length !== y.more.length || !x.more.every((m, j) => m === y.more[j])) return false;
+    if (x.items.length !== y.items.length) return false;
+    return x.items.every((it, j) => it.t.id === y.items[j].t.id && it.col === y.items[j].col && it.span === y.items[j].span && it.lane === y.items[j].lane && it.cutL === y.items[j].cutL && it.cutR === y.items[j].cutR);
+});
+const sameDocGroups = (a, b) => !!a && a.length === b.length && a.every((x, i) => {
+    const y = b[i];
+    if (x.key !== y.key || x.label !== y.label || x.color !== y.color) return false;
+    if (x.items.length !== y.items.length || !x.items.every((it, j) => it.key === y.items[j].key && it.name === y.items[j].name && it.at === y.items[j].at && it.a?.category === y.items[j].a?.category)) return false;
+    if (!!x.subs !== !!y.subs) return false;
+    return !x.subs || sameDocGroups(x.subs, y.subs);
+});
+
 export default function register(Alpine, cfg) {
     // My tasks and a project share this component: the tabs (views), and for List and Board the sections, filter, sort,
     // group, columns, quick edit of a field in a row, add task and section, drag between groups, subtasks, fields.
@@ -35,6 +71,9 @@ export default function register(Alpine, cfg) {
         const first = views.find((v) => v.id === want) || views.find((v) => v.type === want) || views.find((v) => v.id === def);
         // This component's element. A method called from inside a popover gets the popover's $root, so keep our own.
         let root;
+        let urlTimer = null;
+        // Bản lưu thường (không qua Proxy) cho so sánh nông trong Alpine.effect, tránh tracking/Proxy vòng lặp trên tabData
+        const prev = {};
 
         return mix({
             mode: conf.mode,
@@ -50,6 +89,19 @@ export default function register(Alpine, cfg) {
             numberFormats: NUMBER_FORMATS,
             views, // the tabs, as saved
             def, // the tab that opens first ("Set as default", project only)
+            tabScroll: {}, // lưu vị trí cuộn { top, left } theo từng tab id để phục hồi khi quay lại
+            seen: { [first.type]: true }, // các loại tab đã mở ít nhất 1 lần (dựng lười rồi giữ sống với content-visibility: hidden)
+            // Dữ liệu đã tính riêng từng tab: chỉ cập nhật khi tab đang hiện, tránh kích hoạt reactivity trên các tab đang ẩn (WS4)
+            tabData: {
+                listGroups: [], listCols: [], listGrid: '', listMinW: {}, listBySection: true, listGroupKey: 'section', listGroupField: null, listTotal: 0, listHidden: 0, listSubtasks: 'collapsed', listSubTotals: true, listTotals: {}, listMoreDone: false, listFiltered: false, listSortDir: {},
+                boardGroups: [], boardLanes: [], boardShownFields: [], boardCardClass: '', boardWrap: true, boardColorCols: true, boardBySection: true, boardTotal: 0, boardHidden: 0, boardSubtasks: 'collapsed', boardMoreDone: false, boardFiltered: false,
+                calDays: [], calWeeks: [], calCols: '', calTitle: '', calZoom: 'week', calColorField: null,
+                tlRows: [], tlArrows: [], tlShown: [], tlLeft: 272, tlWidth: 0, tlHead: { top: [], bottom: [], fine: [] }, tlWeekends: [], tlZoom: 'week', tlBySection: true, tlHidden: 0, tlDayW: 18, tlStart: 0, tlColorField: null, tlBaseOn: false, tlBaseline: null, tlSubtasks: 'collapsed',
+                docGroups: [], docCols: [], docGrid: '', docMinW: {}, docLayout: 'grid', docCount: 0, docSortDir: {}, docCatGrouped: false,
+                dashCards: [], dashBurn: { n: 28, days: [], top: 2, totalLine: '', totalArea: '', doneLine: '', doneArea: '' },
+                dashTeam: { rows: [], total: { name: 'Total', list: [], done: [], points: 0, donePts: 0, share: 0, updates: 0, comments: 0, late: [], soon: [] }, unsized: [] },
+                dashMs: [], dashUsesPoints: false, dashByProject: [], dashSectionBars: [], dashDaily: [],
+            },
             activeId: first.id,
             pasteAsk: null, // Đợt 25: { key, draft, lines } while "Create N tasks?" is open
             drafts: {}, // tab id -> the config on screen: My tasks edits the saved one, a project a copy until "Save view"
@@ -78,6 +130,8 @@ export default function register(Alpine, cfg) {
             subFlip: [], // tasks whose subtasks show the other way round from the view's setting (P8: kept per tab in this browser)
             drag: null,
             over: null,
+            secDrag: null,
+            secOver: null, // { id, after }: vị trí thả khi kéo đổi thứ tự section (List, Board, Gantt)
             colDrag: null,
             colOver: null, // { key, after }: where a dragged column heading would land
             colSizing: false, // a heading's edge is being dragged
@@ -92,6 +146,8 @@ export default function register(Alpine, cfg) {
             rowOver: null, // { id, after, nest }: the row or card a dragged task would be dropped above or below (BR04.02), or into (nest)
             subDrag: false, // 2026-11-19: kéo một hàng việc con dưới việc cha (List, Timeline): thả ra là bỏ làm việc con
             tlDrag: null, // id of the task whose bar is being dragged
+            tlPreview: null, // xem trước khi kéo thanh Gantt (tránh gửi PATCH giữa lúc kéo)
+            tlDrop: null, // { kind, rowKey, groupKey, after, target, g, sg }: đích thả dọc trên Gantt
             tlVx: 0, // Timeline: scrollLeft and clientWidth of the scroll box (bars out of view get a < or > button)
             tlVw: 0,
             tlMid: null, // Gantt: the day (a day number, with a fraction) in the middle of the chart, kept across zooms (G1)
@@ -162,9 +218,9 @@ export default function register(Alpine, cfg) {
                 const narrowKey = 'kairo.tlNarrow.' + this.scope;
                 this.tlNarrow = recall(narrowKey) === true;
                 this.$watch('tlNarrow', (v) => keep(narrowKey, v || null));
-                // Gantt: ngày đầu, ngày cuối của các việc tính lại khi ngày đổi, không tính mỗi lần vẽ một thanh; trục đổi
-                // (kéo thanh ra ngoài trục, đổi zoom) thì giữ ngày ở giữa khung
+                // Gantt: ngày đầu, ngày cuối của các việc tính lại khi đang ở Timeline và ngày đổi; trục đổi thì giữ ngày giữa khung
                 Alpine.effect(() => {
+                    if (this.type !== 'timeline') return;
                     const spans = this.tlFamily(this.tasks).map((t) => this.st.span(t)).filter(Boolean);
                     const first = spans.length ? Math.min(...spans.map((s) => dayNum(s.from))) : null;
                     const last = spans.length ? Math.max(...spans.map((s) => dayNum(s.to))) : null;
@@ -188,11 +244,146 @@ export default function register(Alpine, cfg) {
                     this.tlBase = {};
                     if (date) window.taskSync?.baseline(this.code, date).then((m) => baseKey === key && (this.tlBase = m));
                 });
-                this.$watch('tlStart', () => this.type === 'timeline' && this.tlRecenter());
+                this.$watch('tabData.tlStart', () => this.type === 'timeline' && this.tlRecenter());
                 // BR05.02: Workload dựng lại khi việc, bộ lọc hay khung đổi; đóng panel thì tải lại (Actual time, giờ làm có thể vừa đổi)
                 Alpine.effect(() => this.type === 'workload' && this.wlBuild());
                 this.$watch('wlRange', () => this.wlLoad());
                 this.$watch('panel', (id) => id === null && this.wlLoad());
+                // WS4: mỗi tab chỉ tính lại dữ liệu khi đang hiện; khi sang tab khác, giữ nguyên tham chiếu để DOM ẩn không phải diff
+                const sortMapOf = (cols) => {
+                    const out = { alpha: this.sortDir('alpha') };
+                    for (const c of cols) {
+                        const sk = this.colSort(c);
+                        if (sk) out[c.key] = this.sortDir(sk);
+                    }
+                    return out;
+                };
+                const sameObj = (a, b) => {
+                    const ka = Object.keys(a || {}), kb = Object.keys(b || {});
+                    return ka.length === kb.length && ka.every((k) => a[k] === b[k]);
+                };
+                const setTab = (key, val, eq) => {
+                    if (key in prev && (eq ? eq(prev[key], val) : prev[key] === val)) return;
+                    prev[key] = val;
+                    this.tabData[key] = val;
+                };
+                Alpine.effect(() => {
+                    if (this.type !== 'list') return;
+                    const cols = this.visibleCols;
+                    setTab('listCols', cols, sameCols);
+                    setTab('listGrid', this.gridStyle);
+                    const mw = this.listMinWidth;
+                    if (prev.listMinW?.minWidth !== mw.minWidth) { prev.listMinW = mw; this.tabData.listMinW = mw; }
+                    setTab('listBySection', this.bySection);
+                    setTab('listGroupKey', this.groupKey);
+                    const gf = this.groupField;
+                    if ((prev.listGroupField?.id ?? null) !== (gf?.id ?? null)) { prev.listGroupField = gf; this.tabData.listGroupField = gf; }
+                    setTab('listSubtasks', this.cfg.subtasks || 'collapsed');
+                    setTab('listSubTotals', this.cfg.subTotals !== false);
+                    setTab('listTotals', { ...(this.cfg.totals || {}) }, sameObj);
+                    setTab('listSortDir', sortMapOf(cols), sameObj);
+                    setTab('listMoreDone', this.moreDone);
+                    setTab('listFiltered', !!(this.activeFilters || this.q));
+                    const groups = this.groups;
+                    setTab('listGroups', groups, sameGroups);
+                    setTab('listTotal', groups.reduce((n, g) => n + g.tasks.length, 0));
+                    setTab('listHidden', this.hiddenGroupsList.length);
+                });
+                Alpine.effect(() => {
+                    if (this.type !== 'board') return;
+                    const b = this.board;
+                    setTab('boardShownFields', this.cardFields.filter((c) => c.show), sameCols);
+                    setTab('boardCardClass', this.cardClass);
+                    setTab('boardWrap', !!b.wrapTaskName);
+                    setTab('boardColorCols', !!b.colorColumns);
+                    setTab('boardSubtasks', b.subtasks);
+                    setTab('boardBySection', this.bySection);
+                    setTab('boardMoreDone', this.moreDone);
+                    setTab('boardFiltered', !!(this.activeFilters || this.q));
+                    const groups = this.groups;
+                    setTab('boardGroups', groups, sameGroups);
+                    setTab('boardLanes', this.boardLanes, sameGroups);
+                    setTab('boardTotal', groups.reduce((n, g) => n + g.tasks.length, 0));
+                    setTab('boardHidden', this.hiddenGroupsList.length);
+                });
+                Alpine.effect(() => {
+                    if (this.type !== 'calendar') return;
+                    const cf = (this.calOpts.colorBy && this.fieldOf(this.calOpts.colorBy)) || null;
+                    if ((prev.calColorField?.id ?? null) !== (cf?.id ?? null)) { prev.calColorField = cf; this.tabData.calColorField = cf; }
+                    setTab('calCols', this.calCols);
+                    setTab('calTitle', this.calTitle);
+                    setTab('calZoom', this.zoom);
+                    const days = this.calDays;
+                    if (!prev.calDays || prev.calDays.length !== days.length || prev.calDays[0]?.iso !== days[0]?.iso) { prev.calDays = days; this.tabData.calDays = days; }
+                    setTab('calWeeks', this.calWeeks, sameCalWeeks);
+                });
+                Alpine.effect(() => {
+                    if (this.type !== 'timeline') return;
+                    setTab('tlDayW', this.dayW);
+                    setTab('tlStart', this.tlStart);
+                    const cf = (this.tlOpts.colorBy && this.fieldOf(this.tlOpts.colorBy)) || null;
+                    if ((prev.tlColorField?.id ?? null) !== (cf?.id ?? null)) { prev.tlColorField = cf; this.tabData.tlColorField = cf; }
+                    setTab('tlBaseOn', this.tlOpts.showBaseline !== false);
+                    setTab('tlBaseline', this.tlOpts.baseline || null);
+                    setTab('tlSubtasks', this.cfg.subtasks || 'collapsed');
+                    const shown = this.tlShown;
+                    setTab('tlShown', shown, sameCols);
+                    setTab('tlLeft', this.tlNarrow ? 260 : (this.cfg.timeline?.widths?.name || 272) + shown.reduce((w, c) => w + c.w, 0));
+                    setTab('tlWidth', this.tlWidth);
+                    setTab('tlHead', this.tlHead);
+                    const wk = this.tlWeekends;
+                    if (!prev.tlWeekends || prev.tlWeekends.length !== wk.length || prev.tlWeekends[0] !== wk[0]) { prev.tlWeekends = wk; this.tabData.tlWeekends = wk; }
+                    setTab('tlZoom', this.zoom);
+                    setTab('tlBySection', this.bySection);
+                    const rows = this.tlRows;
+                    setTab('tlRows', rows, sameTlRows);
+                    setTab('tlArrows', this.tlArrowsOf(rows), sameTlArrows);
+                    setTab('tlHidden', this.hiddenGroupsList.length);
+                });
+                Alpine.effect(() => {
+                    if (this.type !== 'documents' || this.page) return;
+                    const cols = this.visibleCols;
+                    setTab('docCols', cols, sameCols);
+                    setTab('docGrid', this.gridStyle);
+                    const mw = this.listMinWidth;
+                    if (prev.docMinW?.minWidth !== mw.minWidth) { prev.docMinW = mw; this.tabData.docMinW = mw; }
+                    setTab('docLayout', this.layout);
+                    setTab('docCatGrouped', this.docCatGrouped);
+                    setTab('docSortDir', sortMapOf(cols), sameObj);
+                    setTab('docCount', this.fileItems.length);
+                    setTab('docGroups', this.fileGroups, sameDocGroups);
+                });
+                let dashSig = '';
+                Alpine.effect(() => {
+                    if (this.type !== 'dashboard') return;
+                    const td = this.tabData;
+                    const work = this.work;
+                    const tw = this.mode === 'project' ? this.teamWork : [];
+                    const p = this.mode === 'project' ? this.st.project(this.code) : null;
+                    const sig = [
+                        this.mode, work.length, tw.length, this.st.now.getTime(), this.st.blocks.length,
+                        p?.counts ? JSON.stringify(p.counts) : '',
+                        p?.members ? p.members.join(',') : '',
+                        this.sections.map((s) => `${s.id}:${s.name}:${s.color ?? ''}`).join(','),
+                        ...work.map((t) => `${t.id}:${t.status}:${t.due}:${t.completedAt}:${t.assignee}:${t.milestone}:${t.project}:${t.values?.[this.skey] ?? ''}:${this.pts(t)}`),
+                        ...(this.mode === 'project' ? tw.map((t) => `${t.id}:${t.status}:${t.due}:${t.assignee}:${this.pts(t)}`) : []),
+                        ...(this.mode === 'project' ? this.tasks.filter((t) => t.milestone).map((m) => `${m.id}:${m.due}:${m.status}:${m.blockedBy.join(',')}`) : []),
+                    ].join('|');
+                    if (sig === dashSig) return;
+                    dashSig = sig;
+                    td.dashCards = this.dashCards;
+                    if (this.mode === 'project') {
+                        td.dashUsesPoints = this.usesPoints;
+                        td.dashBurn = this.burn;
+                        td.dashTeam = this.team;
+                        td.dashMs = this.milestoneRows;
+                    } else {
+                        td.dashByProject = this.byProject;
+                        td.dashSectionBars = this.sectionBars;
+                        td.dashDaily = this.daily;
+                    }
+                });
+
                 this.openView(this.activeId);
                 // ?view=documents&page=3 opens that page from Documents (a document card links to its page this way)
                 const p = this.pages.find((x) => x.id === +params.get('page'));
@@ -243,29 +434,89 @@ export default function register(Alpine, cfg) {
             get dirty() {
                 return this.mode === 'project' && JSON.stringify(this.cfg) !== JSON.stringify(this.active.config);
             },
+            scrollElOf(t) {
+                return { list: this.$refs.listScroll, board: this.$refs.boardScroll, calendar: this.$refs.cal, timeline: this.$refs.tl, documents: this.$refs.docScroll }[t] || null;
+            },
             openView(id) {
+                const prevEl = this.scrollElOf(this.type);
+                if (prevEl && this.activeId) this.tabScroll[this.activeId] = { top: prevEl.scrollTop, left: prevEl.scrollLeft };
                 const v = this.views.find((x) => x.id === id) || this.views[0];
+                const firstVisit = !this.seen[v.type];
+                if (firstVisit) this.seen[v.type] = true;
                 this.activeId = v.id;
-                this.st.splitPanel = v.type === 'calendar' || v.type === 'timesheets';
+                const split = v.type === 'calendar' || v.type === 'timesheets';
+                if (this.st.splitPanel !== split) this.st.splitPanel = split;
                 if (!this.drafts[v.id]) this.drafts[v.id] = this.mode === 'my' ? v.config : clone(v.config);
-                this.tabMenu = this.menu = this.pageId = this.drill = null;
-                this.pageFull = false;
-                this.embedEdit = false;
-                this.embedErr = '';
+                if (this.tabMenu !== null) this.tabMenu = null;
+                if (this.menu !== null) this.menu = null;
+                if (this.pageId !== null) this.pageId = null;
+                if (this.drill !== null) this.drill = null;
+                if (this.pageFull) this.pageFull = false;
+                if (this.embedEdit) this.embedEdit = false;
+                if (this.embedErr) this.embedErr = '';
                 const flips = recall(this.flipKey);
-                this.subFlip = Array.isArray(flips) ? flips.filter((k) => ['string', 'number'].includes(typeof k)) : [];
-                this.sel = [];
-                this.bulkPop = null;
-                this.taskMenu = null;
-                this.docSel = [];
-                this.docSelAt = null;
-                this.docMenu = null;
-                this.docDrag = this.docOver = null;
-                this.pick = null;
-                if (!this.tooled) this.opts = null;
-                if (v.type === 'timeline' || v.type === 'workload') this.$nextTick(() => this.navToday(false));
-                else if (v.type === 'calendar' && this.zoom === 'month') this.$nextTick(() => this.calGo(this.calAt));
-                history.replaceState(null, '', v.id === this.def ? location.pathname : '?view=' + v.id);
+                const nextFlips = Array.isArray(flips) ? flips.filter((k) => ['string', 'number'].includes(typeof k)) : [];
+                if (this.subFlip.length !== nextFlips.length || this.subFlip.some((x, i) => x !== nextFlips[i])) this.subFlip = nextFlips;
+                if (this.sel.length) this.sel = [];
+                if (this.bulkPop !== null) this.bulkPop = null;
+                if (this.taskMenu !== null) this.taskMenu = null;
+                if (this.docSel.length) this.docSel = [];
+                if (this.docSelAt !== null) this.docSelAt = null;
+                if (this.docMenu !== null) this.docMenu = null;
+                if (this.docDrag !== null) this.docDrag = null;
+                if (this.docOver !== null) this.docOver = null;
+                if (this.secDrag !== null) this.secDrag = null;
+                if (this.secOver !== null) this.secOver = null;
+                if (this.tlDrag !== null) this.tlDrag = null;
+                if (this.tlPreview !== null) this.tlPreview = null;
+                if (this.tlDrop !== null) this.tlDrop = null;
+                if (this.pick !== null) this.pick = null;
+                if (!this.tooled && this.opts !== null) this.opts = null;
+                const savedScroll = this.tabScroll[v.id];
+                if (v.type === 'timeline') {
+                    this.$nextTick(() => {
+                        const el = this.$refs.tl;
+                        if (!el) return;
+                        if (savedScroll) {
+                            if (el.scrollTop !== savedScroll.top) el.scrollTop = savedScroll.top;
+                            if (el.scrollLeft !== savedScroll.left) el.scrollLeft = savedScroll.left;
+                            if (!this.tlVw || this.tlVx !== savedScroll.left) requestAnimationFrame(() => this.type === 'timeline' && this.tlSeen());
+                        } else {
+                            this.navToday(false);
+                        }
+                    });
+                } else if (v.type === 'workload') {
+                    this.$nextTick(() => this.navToday(false));
+                } else if (v.type === 'calendar') {
+                    this.$nextTick(() => {
+                        const el = this.$refs.cal;
+                        if (savedScroll && el) {
+                            if (el.scrollTop !== savedScroll.top) el.scrollTop = savedScroll.top;
+                            if (el.scrollLeft !== savedScroll.left) el.scrollLeft = savedScroll.left;
+                        } else if (this.zoom === 'month') {
+                            this.calGo(this.calAt);
+                        }
+                    });
+                } else if (savedScroll) {
+                    this.$nextTick(() => {
+                        const el = this.scrollElOf(v.type);
+                        if (el) {
+                            if (el.scrollTop !== savedScroll.top) el.scrollTop = savedScroll.top;
+                            if (el.scrollLeft !== savedScroll.left) el.scrollLeft = savedScroll.left;
+                        }
+                    });
+                }
+                const nextUrl = v.id === this.def ? location.pathname : '?view=' + v.id;
+                clearTimeout(urlTimer);
+                urlTimer = setTimeout(() => {
+                    if (this.pageId !== null) return;
+                    history.replaceState(null, '', nextUrl);
+                }, 80);
+            },
+            setUrl(url) {
+                clearTimeout(urlTimer);
+                urlTimer = null;
+                history.replaceState(null, '', url);
             },
             // The tabs as the server has them (rà soát L3): others' new, removed or renamed tabs; all: after a 409, their
             // configs too (a project's unsaved changes are dropped).
@@ -297,7 +548,8 @@ export default function register(Alpine, cfg) {
                 el.scrollBy({ left: dir * (el.clientWidth - 40), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             },
             showTab() {
-                this.$nextTick(() => {
+                if (!this.tabEdge.over) return;
+                requestAnimationFrame(() => {
                     const el = this.$refs.tabs, r = el?.getBoundingClientRect(), a = el?.querySelector('[aria-current]')?.getBoundingClientRect();
                     if (!a) return;
                     // not scrollIntoView: that also moves the page. 40: the faded end
@@ -636,7 +888,7 @@ export default function register(Alpine, cfg) {
             focusIn(selector, select = false) {
                 // A row of a freshly grouped list can show its input a few frames later, so wait for it.
                 const go = (frames) => {
-                    const el = [...root.querySelectorAll(selector)].find((e) => e.offsetParent);
+                    const el = [...root.querySelectorAll(selector)].find((e) => e.offsetParent && !e.closest('[inert]'));
                     if (el) select ? el.select() : el.focus();
                     else if (frames) requestAnimationFrame(() => go(frames - 1));
                 };
@@ -904,6 +1156,71 @@ export default function register(Alpine, cfg) {
                 const moved = this.st.items.filter((t) => t.values[this.skey] === s.id);
                 this.saveOptions(this.sectionField, rest, () => moved.forEach((t) => (t.values[this.skey] = rest[0].id)));
                 this.$dispatch('app-toast', '“' + s.name + '” deleted. Its tasks moved to ' + rest[0].name);
+            },
+            // Đổi thứ tự section (BR04.03): kéo thả trực tiếp trên List, Board, Gantt hoặc nút Move up/down, Move left/right
+            secDragStart(e, id) {
+                if (!this.bySection || !this.canOrder || this.renaming === id) return e.preventDefault();
+                this.secDrag = id;
+                this.secOver = null;
+                this.menu = null;
+                try {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', 'sec:' + id);
+                } catch {}
+            },
+            secAt(e, id, axis = 'y') {
+                if (!this.secDrag || this.secDrag === id) return;
+                const vis = this.groups.map((g) => g.key);
+                const [from, to] = [vis.indexOf(this.secDrag), vis.indexOf(id)];
+                let after = from >= 0 && to >= 0 ? from < to : true;
+                if (e.clientX || e.clientY) {
+                    const r = e.currentTarget.getBoundingClientRect();
+                    if (axis === 'x') after = e.clientX > r.left + r.width / 2;
+                    else after = e.clientY > r.top + Math.min(r.height / 2, 24);
+                }
+                if (this.secOver?.id !== id || this.secOver?.after !== after) this.secOver = { id, after };
+            },
+            dropSection(id) {
+                const from = this.secDrag;
+                const over = this.secOver;
+                this.secDrag = this.secOver = null;
+                if (!from || from === id) return;
+                const vis = this.groups.map((g) => g.key);
+                const [a, b] = [vis.indexOf(from), vis.indexOf(id)];
+                const after = over?.id === id ? over.after : a < b;
+                this.reorderSection(from, id, after);
+            },
+            reorderSection(fromId, toId, after) {
+                if (!this.bySection || !this.canOrder || !fromId || !toId || fromId === toId) return;
+                if ((this.cfg.groupDir || 'custom') !== 'custom') {
+                    return this.$dispatch('app-toast', 'Switch group order to Custom order to reorder sections.');
+                }
+                const list = [...this.sections];
+                const from = list.findIndex((s) => s.id === fromId);
+                if (from < 0 || !list.some((s) => s.id === toId)) return;
+                const [item] = list.splice(from, 1);
+                const to = list.findIndex((s) => s.id === toId);
+                list.splice(to + (after ? 1 : 0), 0, item);
+                if (list.map((s) => s.id).join() === this.sections.map((s) => s.id).join()) return;
+                this.saveOptions(this.sectionField, list);
+            },
+            canShiftSection(id, d) {
+                if (!this.bySection || !this.canOrder) return false;
+                const vis = this.groups.map((g) => g.key);
+                const i = vis.indexOf(id);
+                return i >= 0 && i + d >= 0 && i + d < vis.length;
+            },
+            shiftSection(id, d) {
+                this.menu = null;
+                if (!this.bySection || !this.canOrder) return;
+                if ((this.cfg.groupDir || 'custom') !== 'custom') {
+                    return this.$dispatch('app-toast', 'Switch group order to Custom order to reorder sections.');
+                }
+                const vis = this.groups.map((g) => g.key);
+                const i = vis.indexOf(id);
+                const target = vis[i + d];
+                if (i < 0 || !target) return;
+                this.reorderSection(id, target, d > 0);
             },
         }, options(), calendar(), timeline(), select(), documents(), dashboard(), workload());
     });

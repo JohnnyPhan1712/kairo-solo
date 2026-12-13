@@ -86,7 +86,7 @@ export default () => ({
         this.scrollRow(t);
     },
     scrollRow(t) {
-        this.$nextTick(() => [...document.querySelectorAll(`[data-row="${t.id}"]`)].find((el) => el.offsetParent)?.scrollIntoView({ block: 'nearest' }));
+        this.$nextTick(() => [...document.querySelectorAll(`[data-row="${t.id}"]`)].find((el) => el.offsetParent && !el.closest('[inert]'))?.scrollIntoView({ block: 'nearest' }));
     },
     // Hàng con (dưới việc cha) hay hàng riêng của việc (My tasks có hàng riêng cho việc con của mình)
     nested(t) {
@@ -118,7 +118,7 @@ export default () => ({
     newRow(t, above, sub) {
         this.commitEdit(t);
         if (!sub) return this.startAddAt({ t, above });
-        const subs = [...document.querySelectorAll(`[data-row="${t.id}"]`)].map((el) => el.offsetParent && el.closest('[aria-label^="Subtasks of"]')).find(Boolean);
+        const subs = [...document.querySelectorAll(`[data-row="${t.id}"]`)].map((el) => el.offsetParent && !el.closest('[inert]') && el.closest('[aria-label^="Subtasks of"]')).find(Boolean);
         this.$nextTick(() => subs?.querySelector('input[name=sub]')?.focus());
     },
     startAddAt(a) {
@@ -630,7 +630,7 @@ export default () => ({
             if (!this.subsOpen(t)) this.toggle('subFlip', t.id);
             this.$nextTick(() => {
                 const sel = this.type === 'list' ? `[aria-label="Subtasks of ${CSS.escape(t.title)}"] input[name=sub]` : `input[aria-label="Add a subtask to ${CSS.escape(t.title)}"]`;
-                const el = [...document.querySelectorAll(sel)].find((x) => x.offsetParent);
+                const el = [...document.querySelectorAll(sel)].find((x) => x.offsetParent && !x.closest('[inert]'));
                 if (el) return el.focus();
                 this.panel = t.id;
                 this.$nextTick(() => document.getElementById('sub-' + t.id)?.focus());
@@ -659,7 +659,8 @@ export default () => ({
         const t = this.st.get(this.tlDrag || this.tlBarHot || this.panel || this.pick || (this.sel.length === 1 && this.sel[0]));
         const b = t && this.tlBar(t);
         if (!b || (!this.tlDrag && this.tlOff(t))) return null;
-        const s = this.st.span(t);
+        const pv = this.tlPreview?.preview?.[t.id];
+        const s = this.st.span(pv ? { ...t, start: pv.start, due: pv.due } : t);
         const today = iso(this.st.now);
         const day = (d) => (d === today ? 'Today' : +d.slice(8, 10) + ' ' + MONTHS[+d.slice(5, 7) - 1].slice(0, 3));
         const [x, w] = b.ms ? [b.x - 9, 18] : [b.x, b.w];
@@ -679,10 +680,14 @@ export default () => ({
         const [x1, y1] = at(e);
         this.tlLink = { x1, y1, x2: x1, y2: y1 };
         const move = (ev) => ([this.tlLink.x2, this.tlLink.y2] = at(ev));
-        const up = (ev) => {
+        const cancel = () => {
             removeEventListener('pointermove', move);
             removeEventListener('pointerup', up);
+            removeEventListener('pointercancel', cancel);
             this.tlLink = null;
+        };
+        const up = (ev) => {
+            cancel();
             const hit = document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x.dataset && x.dataset.bar);
             const other = hit && this.st.get(+hit.dataset.bar);
             if (!other || other === t) return;
@@ -691,6 +696,7 @@ export default () => ({
         };
         addEventListener('pointermove', move);
         addEventListener('pointerup', up);
+        addEventListener('pointercancel', cancel);
     },
     // A task with no date (like Asana's Gantt, Đợt 3): an outlined bar with a + follows the pointer along its row, about
     // 36px wide (one day zoomed in, a week zoomed out); a click gives the task those days as start and due date

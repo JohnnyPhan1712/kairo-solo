@@ -102,8 +102,14 @@
                 <button type="button" class="ml-1 flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-fg-2 hover:bg-hover hover:text-fg" @click="toggle()" :aria-expanded="open" aria-haspopup="menu"><x-icon name="table" :size="15" />Table<x-icon name="chevron-down" :size="14" class="text-fg-3" /></button>
             </x-slot:trigger>
             <ul role="menu" aria-label="Table">
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.addRowBefore()); close()">Add row above</button></li>
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.addRowAfter()); close()">Add row below</button></li>
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.addColumnBefore()); close()">Add column left</button></li>
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.addColumnAfter()); close()">Add column right</button></li>
+                <li class="my-1 border-t border-line"></li>
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.toggleHeaderRow()); close()">Toggle header row</button></li>
+                <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.toggleHeaderColumn()); close()">Toggle header column</button></li>
+                <li class="my-1 border-t border-line"></li>
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.deleteRow()); close()">Delete row</button></li>
                 <li><button type="button" role="menuitem" class="{{ $item }}" @click="run((c) => c.deleteColumn()); close()">Delete column</button></li>
                 <li class="my-1 border-t border-line"></li>

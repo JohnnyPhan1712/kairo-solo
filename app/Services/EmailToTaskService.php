@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Module Email-to-task (UC13.08). Phụ trách: Phát. Email thành một việc trong My tasks, hoặc việc trong một dự án (chốt 2026-11-04;
- * BR13.10, BR16.03). Hai loại địa chỉ (Email forwarding kiểu Asana, 2026-11-28): địa chỉ có mã `{token}@...` của từng người (cho quy tắc
+ * BR13.10, BR16.01). Hai loại địa chỉ (Email forwarding kiểu Asana, 2026-11-28): địa chỉ có mã `{token}@...` của từng người (cho quy tắc
  * tự chuyển tiếp của Gmail), và địa chỉ chung `x@...` / `x+p{id}@...` nhận ra người qua email gửi đã xác thực (MailAuth).
  */
 class EmailToTaskService

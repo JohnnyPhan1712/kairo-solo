@@ -44,7 +44,7 @@
                     <a class="{{ $btn }} btn-primary flex-1" href="{{ route('login', array_filter(['email' => $invitation->email])) }}">Sign in to join</a>
                     @if (config('app.registration'))<a class="{{ $btn }} flex-1" href="{{ route('register', array_filter(['email' => $invitation->email])) }}">Create an account</a>@endif
                 </div>
-                <p class="mt-3 flex items-start gap-2 text-[13px] text-fg-3"><x-icon name="info" :size="14" class="mt-0.5 shrink-0" />You come back to this page afterwards to join.@if (config('app.registration')) A new account gets a short tour once you are in.@else No account yet? Ask an administrator to create one.@endif</p>
+                <p class="mt-3 flex items-start gap-2 text-[13px] text-fg-3"><x-icon name="info" :size="14" class="mt-0.5 shrink-0" />You come back to this page afterwards to join.@unless (config('app.registration')) New account registration is currently closed.@endunless</p>
             </div>
         @endif
     @elseif ($state === 'wrong')

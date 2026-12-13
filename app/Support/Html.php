@@ -18,7 +18,7 @@ class Html
         'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 's' => [], 'u' => [], 'code' => [], 'pre' => [],
         'mark' => [], 'blockquote' => [], 'hr' => [], 'h1' => [], 'h2' => [], 'h3' => [], 'ul' => ['data-type'], 'ol' => ['start'],
         'li' => ['data-type', 'data-checked'], 'a' => ['href'], 'img' => ['src', 'alt', 'width'], 'table' => [], 'thead' => [], 'tbody' => [],
-        'tr' => [], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'], 'label' => [], 'span' => ['data-mention', 'data-type', 'data-latex'],
+        'tr' => [], 'th' => ['colspan', 'rowspan', 'colwidth'], 'td' => ['colspan', 'rowspan', 'colwidth'], 'label' => [], 'span' => ['data-mention', 'data-type', 'data-latex'],
         'div' => ['data-type', 'data-latex'], // 2026-11-22: công thức (inline-math, block-math), mã LaTeX trong data-latex
         'input' => ['type', 'checked'],
     ];
@@ -78,6 +78,7 @@ class Html
                     'src' => (bool) preg_match('#^/(?![/\\\\])#', trim($v)), // ảnh chỉ là tệp đã tải lên, không ảnh ngoài (theo dõi)
                     'type' => $v === 'checkbox',
                     'width' => (bool) preg_match('/^[1-9]\d{1,3}$/', $v), // Đợt 23: độ rộng ảnh (px) kéo ở editor
+                    'colwidth' => (bool) preg_match('/^[1-9]\d{1,3}(?:,[1-9]\d{1,3})*$/', $v), // WS5: độ rộng cột bảng (px) kéo ở editor
                     'data-mention' => ctype_digit($v), // Đợt 24: id người được nhắc
                     // 2026-11-22: ul/li là checklist; span/div chỉ nhận loại công thức. data-latex là chữ (DOM tự thoát), giới hạn độ dài
                     'data-type' => in_array($tag, ['ul', 'li'], true) || in_array($v, ['inline-math', 'block-math'], true),

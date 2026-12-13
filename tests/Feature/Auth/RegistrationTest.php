@@ -2,13 +2,41 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Mail\ProjectInvitationMail;
 use App\Models\User;
+use App\Services\ProjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_self_registration_is_enabled_by_default(): void
+    {
+        $this->assertTrue(config('app.registration'));
+        $this->get('/login')->assertOk()->assertSee('Create an account');
+    }
+
+    public function test_open_registration_allows_inviting_new_emails_and_adding_existing_users(): void
+    {
+        Mail::fake();
+        $owner = User::factory()->create();
+        $known = User::factory()->create(['email' => 'known@example.edu']);
+        $project = app(ProjectService::class)->create($owner, 'Team');
+
+        $this->actingAs($owner)->postJson("/projects/{$project->id}/invitations", [
+            'emails' => ['known@example.edu', 'newcomer@example.edu'],
+            'role' => 'editor',
+        ])->assertOk()
+            ->assertJsonPath('added.0.email', $known->email)
+            ->assertJsonCount(1, 'invited')
+            ->assertJsonPath('unknown', []);
+
+        $this->assertDatabaseHas('project_invitations', ['project_id' => $project->id, 'email' => 'newcomer@example.edu', 'role' => 'editor']);
+        Mail::assertQueued(ProjectInvitationMail::class, fn ($m) => $m->hasTo('newcomer@example.edu'));
+    }
 
     public function test_registration_screen_can_be_rendered(): void
     {

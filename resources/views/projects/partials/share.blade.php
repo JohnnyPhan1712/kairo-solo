@@ -32,7 +32,7 @@
                 <div id="share-feedback" aria-live="polite">
                     <template x-for="e in problems" :key="e"><p class="mt-1.5 flex items-center gap-1.5 text-[12px] text-danger"><x-icon name="circle-alert" :size="14" /><span><span x-text="'“' + e + '”'"></span> is not a valid email address.</span></p></template>
                     <template x-for="e in skipped" :key="e"><p class="mt-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="info" :size="14" /><span x-text="e + ' is already in the project or has an invitation waiting.'"></span></p></template>
-                    <template x-for="e in unknown" :key="e"><p class="mt-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="info" :size="14" /><span x-text="e + ' has no Kairo account yet. Ask an administrator to create one, then invite again.'"></span></p></template>
+                    <template x-for="e in unknown" :key="e"><p class="mt-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><x-icon name="info" :size="14" /><span x-text="e + ' has no Kairo account yet (new account registration is closed).'"></span></p></template>
                 </div>
                 <p class="mt-1.5 text-[12px] text-fg-3">People with a Kairo account join right away and get an email and an Inbox notification.@if (config('app.registration')) Others get an email with a link, good for 7 days.@else Only people with a Kairo account can be invited.@endif</p>
             </div>

@@ -54,8 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
-    // Rà soát S3, Đợt 7: dùng nội bộ, quản trị viên cấp tài khoản. false thì /register và /login/check trả 404.
-    'registration' => (bool) env('REGISTRATION', false),
+    // Bật tự đăng ký mặc định (2026-12-13); đặt REGISTRATION=false thì /register và /login/check trả 404.
+    'registration' => (bool) env('REGISTRATION', true),
 
     /*
     |--------------------------------------------------------------------------

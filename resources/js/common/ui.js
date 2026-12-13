@@ -7,9 +7,8 @@
 // inside the window. Scrolling or resizing closes it (see the popover and date picker templates).
 const place = (c, tries = 0) => {
     const p = c.$refs.pop;
-    if (!p) return;
-    // x-show only displays the panel on the next animation frame: measure it once it is there.
-    if (!p.offsetWidth) return tries < 3 && requestAnimationFrame(() => c.open && place(c, tries + 1));
+    // <template x-if="open"> có thể chưa mount kịp ở tick đầu tiên: đợi tối đa 3 frame để đo đúng vị trí
+    if (!p?.offsetWidth) return tries < 3 && requestAnimationFrame(() => c.open && place(c, tries + 1));
     const a = c.$root.getBoundingClientRect();
     const w = p.offsetWidth;
     const h = p.offsetHeight;
@@ -20,6 +19,7 @@ const place = (c, tries = 0) => {
 
 import { avIndex } from './utils.js';
 import { installLongPress } from './long-press.js';
+import { popManager } from './popover-manager.js';
 
 window.avIndex = avIndex; // read by <x-avatar-js>
 installLongPress();
@@ -50,12 +50,27 @@ export default function register(Alpine) {
         pos: '',
         held: false, // x-popover stay: the last press was inside
         right: opts.right === true,
+        stay: opts.stay === true,
+        _pm: null,
+        init() {
+            this._pm = {
+                root: this.$root,
+                stay: this.stay,
+                held: false,
+                pop: () => this.$refs.pop,
+                follow: () => this.follow(),
+                close: () => this.close(),
+            };
+        },
+        destroy() {
+            popManager.close(this._pm);
+        },
         toggle() {
             this.open ? this.close() : this.show();
         },
         show() {
             this.open = true;
-            this.$dispatch('popover-open', this.$root); // Đợt 26: popup khác (popover, date picker) tự đóng
+            if (this._pm) popManager.open(this._pm);
             this.$nextTick(() => place(this));
         },
         follow() {
@@ -63,6 +78,7 @@ export default function register(Alpine) {
         },
         close() {
             this.open = false;
+            popManager.close(this._pm);
         },
     }));
 }

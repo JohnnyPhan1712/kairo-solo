@@ -97,7 +97,7 @@ assert.deepEqual(dayLoad({ day: at('08T00:00'), items, blocks, busy, hours, me: 
 const doneLate = buildDays({ items: [task({ id: 50, status: 'done', planned: '2026-11-07', due: '2026-11-07' })], blocks: [], hours, now, me: 'me' });
 assert.equal(doneLate.days[0].unplanned[0].late, false);
 
-// lunch break (BR01.08): off Available
+// lunch break (BR01.07): off Available
 const avail = (h) => dayLoad({ day: new Date(now), items, blocks, busy, hours: { 6: h }, me: 'me' }).available;
 assert.equal(avail(['08:00', '17:00', ['12:00', '13:00']]), avail(['08:00', '17:00']) - 60);
 

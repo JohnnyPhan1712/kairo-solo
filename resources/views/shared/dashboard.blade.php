@@ -10,13 +10,13 @@
     $link = 'rounded px-1 hover:text-accent-text hover:underline underline-offset-2';
     $th = 'h-9 px-3 font-normal';
 @endphp
-<template x-if="type === 'dashboard'">
-    <div class="flex min-h-0 flex-1 flex-col">
+<template x-if="seen.dashboard">
+    <div :class="type !== 'dashboard' && 'tab-inactive'" :inert="type !== 'dashboard'" class="flex min-h-0 flex-1 flex-col">
         <div x-show="!drill" class="min-h-0 flex-1 overflow-auto">
             <div class="mx-auto flex max-w-[1440px] flex-col gap-4 px-6 pt-5 pb-24">
                 {{-- The four numbers (DB6, DB8): low, left aligned; Progress adds a bar. A number opens its tasks. --}}
                 <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
-                    <template x-for="c in dashCards" :key="c.label">
+                    <template x-for="c in tabData.dashCards" :key="c.label">
                         <button type="button" class="{{ $card }} group flex min-w-0 flex-col items-start px-5 py-4 text-left transition-colors hover:border-line-strong max-md:px-4" @click="openDrill(c.title || c.label, c.list)">
                             <span class="text-[13px] text-fg-2" x-text="c.label"></span>
                             <span class="mt-1 flex items-center gap-1.5 text-[24px] leading-8 font-semibold [font-feature-settings:'tnum'_0] group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4"
@@ -49,50 +49,50 @@
                                         <li class="flex items-center gap-1.5"><span class="h-0.5 w-4 rounded-full bg-accent"></span>Completed</li>
                                     </ul>
                                 </div>
-                                <div class="mt-5 flex">
+                                <div class="mt-5 flex" x-data="{ get b() { return tabData.dashBurn } }">
                                     <div class="relative w-8 shrink-0 text-[11px] text-fg-3 num" aria-hidden="true">
-                                        <span class="absolute top-0 right-2 -translate-y-1/2" x-text="burn.top"></span>
-                                        <span class="absolute top-1/2 right-2 -translate-y-1/2" x-text="burn.top / 2"></span>
+                                        <span class="absolute top-0 right-2 -translate-y-1/2" x-text="b.top"></span>
+                                        <span class="absolute top-1/2 right-2 -translate-y-1/2" x-text="b.top / 2"></span>
                                         <span class="absolute right-2 bottom-0 translate-y-1/2">0</span>
                                     </div>
                                     <div class="relative h-48 flex-1 rounded-sm" tabindex="0" role="img"
-                                         :aria-label="'Today: ' + burn.days[burn.n - 1].total + ' tasks, ' + burn.days[burn.n - 1].done + ' completed. Four weeks ago: ' + burn.days[0].total + ' tasks, ' + burn.days[0].done + ' completed. Use the arrow keys for each day.'"
-                                         @pointermove="tip = Math.max(0, Math.min(burn.n - 1, Math.round((($event.clientX - $el.getBoundingClientRect().left) / $el.clientWidth) * (burn.n - 1))))"
-                                         @pointerleave="tip = null" @focus="tip = burn.n - 1" @blur="tip = null"
-                                         @keydown.left.prevent="tip = Math.max(0, (tip ?? burn.n) - 1)" @keydown.right.prevent="tip = Math.min(burn.n - 1, (tip ?? -1) + 1)">
+                                         :aria-label="b.days.length ? 'Today: ' + b.days[b.n - 1].total + ' tasks, ' + b.days[b.n - 1].done + ' completed. Four weeks ago: ' + b.days[0].total + ' tasks, ' + b.days[0].done + ' completed. Use the arrow keys for each day.' : ''"
+                                         @pointermove="tip = Math.max(0, Math.min(b.n - 1, Math.round((($event.clientX - $el.getBoundingClientRect().left) / $el.clientWidth) * (b.n - 1))))"
+                                         @pointerleave="tip = null" @focus="tip = b.n - 1" @blur="tip = null"
+                                         @keydown.left.prevent="tip = Math.max(0, (tip ?? b.n) - 1)" @keydown.right.prevent="tip = Math.min(b.n - 1, (tip ?? -1) + 1)">
                                         <div class="absolute inset-x-0 top-0 border-t border-line"></div>
                                         <div class="absolute inset-x-0 top-1/2 border-t border-line"></div>
                                         <div class="absolute inset-x-0 bottom-0 border-t border-line-strong"></div>
-                                        <svg class="dash-draw absolute inset-0 size-full overflow-visible" :view-box.camel="'0 0 ' + (burn.n - 1) + ' ' + burn.top" preserveAspectRatio="none" aria-hidden="true">
-                                            <path :d="burn.totalArea" class="fill-fg-3/10" />
-                                            <path :d="burn.doneArea" class="fill-accent/15" />
-                                            <path :d="burn.totalLine" class="fill-none stroke-fg-3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-                                            <path :d="burn.doneLine" class="fill-none stroke-accent" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                                        <svg class="dash-draw absolute inset-0 size-full overflow-visible" :view-box.camel="'0 0 ' + (b.n - 1) + ' ' + b.top" preserveAspectRatio="none" aria-hidden="true">
+                                            <path :d="b.totalArea" class="fill-fg-3/10" />
+                                            <path :d="b.doneArea" class="fill-accent/15" />
+                                            <path :d="b.totalLine" class="fill-none stroke-fg-3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                                            <path :d="b.doneLine" class="fill-none stroke-accent" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
                                         </svg>
-                                        <template x-if="tip !== null">
-                                            <div class="pointer-events-none absolute inset-y-0" :style="{ left: (tip / (burn.n - 1)) * 100 + '%' }">
+                                        <template x-if="tip !== null && b.days[tip]">
+                                            <div class="pointer-events-none absolute inset-y-0" :style="{ left: (tip / (b.n - 1)) * 100 + '%' }">
                                                 <div class="absolute inset-y-0 w-px -translate-x-1/2 bg-line-strong"></div>
-                                                <span class="absolute size-2.5 -translate-1/2 rounded-full bg-fg-3 ring-2 ring-panel" :style="{ top: (1 - burn.days[tip].total / burn.top) * 100 + '%' }"></span>
-                                                <span class="absolute size-2.5 -translate-1/2 rounded-full bg-accent ring-2 ring-panel" :style="{ top: (1 - burn.days[tip].done / burn.top) * 100 + '%' }"></span>
-                                                <div class="absolute top-0 w-36 rounded-md border border-line-strong bg-raised px-3 py-2 text-[12px] shadow-[0_12px_28px_-10px_var(--shade)]" :class="tip > burn.n / 2 ? 'right-3' : 'left-3'">
-                                                    <p class="text-fg-3" x-text="tip === burn.n - 1 ? 'Today' : $store.tasks.fmtDue(burn.days[tip].day)"></p>
-                                                    <p class="mt-1 flex items-center gap-2"><span class="h-0.5 w-3 rounded-full bg-fg-3"></span><span class="font-semibold num" x-text="burn.days[tip].total"></span><span class="text-fg-2">total</span></p>
-                                                    <p class="flex items-center gap-2"><span class="h-0.5 w-3 rounded-full bg-accent"></span><span class="font-semibold num" x-text="burn.days[tip].done"></span><span class="text-fg-2">completed</span></p>
+                                                <span class="absolute size-2.5 -translate-1/2 rounded-full bg-fg-3 ring-2 ring-panel" :style="{ top: (1 - b.days[tip].total / b.top) * 100 + '%' }"></span>
+                                                <span class="absolute size-2.5 -translate-1/2 rounded-full bg-accent ring-2 ring-panel" :style="{ top: (1 - b.days[tip].done / b.top) * 100 + '%' }"></span>
+                                                <div class="absolute top-0 w-36 rounded-md border border-line-strong bg-raised px-3 py-2 text-[12px] shadow-[0_12px_28px_-10px_var(--shade)]" :class="tip > b.n / 2 ? 'right-3' : 'left-3'">
+                                                    <p class="text-fg-3" x-text="tip === b.n - 1 ? 'Today' : $store.tasks.fmtDue(b.days[tip].day)"></p>
+                                                    <p class="mt-1 flex items-center gap-2"><span class="h-0.5 w-3 rounded-full bg-fg-3"></span><span class="font-semibold num" x-text="b.days[tip].total"></span><span class="text-fg-2">total</span></p>
+                                                    <p class="flex items-center gap-2"><span class="h-0.5 w-3 rounded-full bg-accent"></span><span class="font-semibold num" x-text="b.days[tip].done"></span><span class="text-fg-2">completed</span></p>
                                                 </div>
                                             </div>
                                         </template>
                                     </div>
                                 </div>
                                 <div class="relative mt-2 ml-8 h-4 text-[11px] text-fg-3 num" aria-hidden="true">
-                                    <template x-for="i in [0, 7, 14, 21, burn.n - 1]" :key="i">
-                                        <span class="absolute whitespace-nowrap" :class="i === burn.n - 1 ? '-translate-x-full' : '-translate-x-1/2'" :style="{ left: (i / (burn.n - 1)) * 100 + '%' }" x-text="i === burn.n - 1 ? 'Today' : $store.tasks.fmtDue(burn.days[i].day)"></span>
+                                    <template x-for="i in (tabData.dashBurn.days.length ? [0, 7, 14, 21, tabData.dashBurn.n - 1] : [])" :key="i">
+                                        <span class="absolute whitespace-nowrap" :class="i === tabData.dashBurn.n - 1 ? '-translate-x-full' : '-translate-x-1/2'" :style="{ left: (i / (tabData.dashBurn.n - 1)) * 100 + '%' }" x-text="i === tabData.dashBurn.n - 1 ? 'Today' : $store.tasks.fmtDue(tabData.dashBurn.days[i].day)"></span>
                                     </template>
                                 </div>
                                 <table class="sr-only">
                                     <caption>Tasks of the project by day, the last 4 weeks</caption>
                                     <thead><tr><th scope="col">Day</th><th scope="col">Total</th><th scope="col">Completed</th></tr></thead>
                                     <tbody>
-                                        <template x-for="d in burn.days" :key="d.day"><tr><th scope="row" x-text="$store.tasks.fmtDue(d.day)"></th><td x-text="d.total"></td><td x-text="d.done"></td></tr></template>
+                                        <template x-for="d in tabData.dashBurn.days" :key="d.day"><tr><th scope="row" x-text="$store.tasks.fmtDue(d.day)"></th><td x-text="d.total"></td><td x-text="d.done"></td></tr></template>
                                     </tbody>
                                 </table>
                             </section>
@@ -105,8 +105,8 @@
                                     <h2 id="dash-ms" class="{{ $head }}">Upcoming milestones</h2>
                                     <p class="{{ $sub }}">At risk: still waiting for a task that is overdue or due too late, or due within 7 days.</p>
                                 </div>
-                                <ul x-show="milestoneRows.length" class="min-h-0 overflow-y-auto border-t border-line" tabindex="0" aria-labelledby="dash-ms">
-                                    <template x-for="r in milestoneRows" :key="r.m.id">
+                                <ul x-show="tabData.dashMs.length" class="min-h-0 overflow-y-auto border-t border-line" tabindex="0" aria-labelledby="dash-ms">
+                                    <template x-for="r in tabData.dashMs" :key="r.m.id">
                                         <li class="border-b border-line last:border-b-0">
                                             <button type="button" class="row-hover flex w-full items-start gap-3 px-5 py-3 text-left" @click="panel = r.m.id">
                                                 <x-icon-js expr="$store.tasks.checkIcon(r.m)" :size="16" class="mt-0.5 text-fg-3" />
@@ -123,7 +123,7 @@
                                         </li>
                                     </template>
                                 </ul>
-                                <p x-show="!milestoneRows.length" class="px-5 py-4 text-[13px] text-fg-3">No open milestones. Add one with Add task, then Milestone.</p>
+                                <p x-show="!tabData.dashMs.length" class="px-5 py-4 text-[13px] text-fg-3">No open milestones. Add one with Add task, then Milestone.</p>
                               </div>
                             </section>
                         </div>
@@ -136,22 +136,22 @@
                             <div class="flex flex-wrap items-start gap-3 px-5 pt-4 pb-3">
                                 <div class="min-w-0 flex-1 basis-60">
                                     <h2 id="dash-team" class="{{ $head }}">Contribution</h2>
-                                    <p class="{{ $sub }}" x-text="(usesPoints ? 'What each member was given and has done, weighed by story points' : 'What each member was given and has done, counted in tasks') + ', and their updates and comments since the project began. Counted from the activity log.'"></p>
+                                    <p class="{{ $sub }}" x-text="(tabData.dashUsesPoints ? 'What each member was given and has done, weighed by story points' : 'What each member was given and has done, counted in tasks') + ', and their updates and comments since the project began. Counted from the activity log.'"></p>
                                 </div>
                                 <div class="flex shrink-0 gap-2">
-                                    <x-btn size="sm" icon="download" x-bind:disabled="!team.total.list.length" @click="exportTeam()">Export CSV</x-btn>
-                                    <x-btn size="sm" icon="printer" x-bind:disabled="!team.total.list.length" @click="exportEvidence()">Export evidence</x-btn>
+                                    <x-btn size="sm" icon="download" x-bind:disabled="!tabData.dashTeam.total.list.length" @click="exportTeam()">Export CSV</x-btn>
+                                    <x-btn size="sm" icon="printer" x-bind:disabled="!tabData.dashTeam.total.list.length" @click="exportEvidence()">Export evidence</x-btn>
                                 </div>
                             </div>
-                            <p x-show="!team.total.list.length" class="border-t border-line px-5 py-8 text-center text-[13px] text-fg-3">No tasks in this project yet. Contribution fills in as tasks are given and done.</p>
-                            <div x-show="team.total.list.length" class="overflow-x-auto">
+                            <p x-show="!tabData.dashTeam.total.list.length" class="border-t border-line px-5 py-8 text-center text-[13px] text-fg-3">No tasks in this project yet. Contribution fills in as tasks are given and done.</p>
+                            <div x-show="tabData.dashTeam.total.list.length" class="overflow-x-auto">
                                 <table class="w-full min-w-[58rem] text-[13px]">
                                     <thead class="text-[12px] text-fg-3">
                                         <tr class="border-y border-line">
                                             <th scope="col" class="{{ $th }} pl-5 text-left">Member</th>
                                             <th scope="col" class="{{ $th }} w-28 text-right" title="Tasks and subtasks assigned to them now">Tasks done</th>
-                                            <th scope="col" x-show="usesPoints" class="{{ $th }} w-80 pl-6 text-left">Story points done</th>
-                                            <th scope="col" class="{{ $th }} w-24 text-right" :title="usesPoints ? 'Their story points out of all the story points of the project' : 'Their tasks and subtasks out of all the tasks and subtasks of the project'">Share</th>
+                                            <th scope="col" x-show="tabData.dashUsesPoints" class="{{ $th }} w-80 pl-6 text-left">Story points done</th>
+                                            <th scope="col" class="{{ $th }} w-24 text-right" :title="tabData.dashUsesPoints ? 'Their story points out of all the story points of the project' : 'Their tasks and subtasks out of all the tasks and subtasks of the project'">Share</th>
                                             <th scope="col" class="{{ $th }} w-24 text-right" title="Changes they made to the project's tasks and pages, as the activity log counts them">Updates</th>
                                             <th scope="col" class="{{ $th }} w-24 text-right" title="Comments, messages and replies they wrote that are still there">Comments</th>
                                             <th scope="col" class="{{ $th }} w-24 text-right">Overdue</th>
@@ -159,7 +159,7 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <template x-for="r in team.rows" :key="r.name || '_none'">
+                                        <template x-for="r in tabData.dashTeam.rows" :key="r.name || '_none'">
                                             <tr class="h-11 border-b border-line">
                                                 <th scope="row" class="px-3 pl-5 text-left font-normal">
                                                     <span class="flex min-w-0 items-center gap-2">
@@ -175,7 +175,7 @@
                                                         <span x-text="r.done.length"></span><span class="text-fg-3"> / <span x-text="r.list.length"></span></span>
                                                     </button>
                                                 </td>
-                                                <td x-show="usesPoints" class="px-3 pl-6">
+                                                <td x-show="tabData.dashUsesPoints" class="px-3 pl-6">
                                                     <button type="button" class="group/bar flex w-full items-center gap-3 rounded" @click="openDrill((r.name || 'Unassigned') + ': tasks', r.list)" :aria-label="(r.name || 'Unassigned') + ': ' + r.donePts + ' of ' + r.points + ' story points done. Show the tasks'">
                                                         <span class="relative h-2.5 flex-1">
                                                             <span class="absolute inset-y-0 left-0 overflow-hidden rounded-full bg-accent-soft" :style="{ width: r.w + '%' }">
@@ -202,20 +202,20 @@
                                     <tfoot class="font-semibold">
                                         <tr class="h-11">
                                             <th scope="row" class="px-3 pl-5 text-left">Total</th>
-                                            <td class="px-3 text-right num"><span class="px-1"><span x-text="team.total.done.length"></span><span class="font-normal text-fg-3"> / <span x-text="team.total.list.length"></span></span></span></td>
-                                            <td x-show="usesPoints" class="px-3 pl-6 text-right num"><span x-text="team.total.donePts"></span><span class="font-normal text-fg-3"> / <span x-text="team.total.points"></span></span></td>
-                                            <td class="px-3 text-right num" x-text="team.total.list.length ? '100%' : ''"></td>
-                                            <td class="px-3 text-right num" x-text="team.total.updates"></td>
-                                            <td class="px-3 text-right num" x-text="team.total.comments"></td>
-                                            <td class="px-3 text-right num"><span class="px-1" :class="team.total.late.length && 'text-danger'" x-text="team.total.late.length"></span></td>
-                                            <td class="px-3 pr-5 text-right num"><span class="px-1" x-text="team.total.soon.length"></span></td>
+                                            <td class="px-3 text-right num"><span class="px-1"><span x-text="tabData.dashTeam.total.done.length"></span><span class="font-normal text-fg-3"> / <span x-text="tabData.dashTeam.total.list.length"></span></span></span></td>
+                                            <td x-show="tabData.dashUsesPoints" class="px-3 pl-6 text-right num"><span x-text="tabData.dashTeam.total.donePts"></span><span class="font-normal text-fg-3"> / <span x-text="tabData.dashTeam.total.points"></span></span></td>
+                                            <td class="px-3 text-right num" x-text="tabData.dashTeam.total.list.length ? '100%' : ''"></td>
+                                            <td class="px-3 text-right num" x-text="tabData.dashTeam.total.updates"></td>
+                                            <td class="px-3 text-right num" x-text="tabData.dashTeam.total.comments"></td>
+                                            <td class="px-3 text-right num"><span class="px-1" :class="tabData.dashTeam.total.late.length && 'text-danger'" x-text="tabData.dashTeam.total.late.length"></span></td>
+                                            <td class="px-3 pr-5 text-right num"><span class="px-1" x-text="tabData.dashTeam.total.soon.length"></span></td>
                                         </tr>
                                     </tfoot>
                                 </table>
                             </div>
-                            <p x-show="usesPoints && team.unsized.length" class="flex items-center gap-1.5 border-t border-line px-5 py-3 text-[12px] text-fg-3">
+                            <p x-show="tabData.dashUsesPoints && tabData.dashTeam.unsized.length" class="flex items-center gap-1.5 border-t border-line px-5 py-3 text-[12px] text-fg-3">
                                 <x-icon name="info" :size="14" />
-                                <button type="button" class="{{ $link }} -mx-1 text-fg-2" @click="openDrill('Tasks without story points', team.unsized)" x-text="team.unsized.length + (team.unsized.length === 1 ? ' task has' : ' tasks have') + ' no story points'"></button>
+                                <button type="button" class="{{ $link }} -mx-1 text-fg-2" @click="openDrill('Tasks without story points', tabData.dashTeam.unsized)" x-text="tabData.dashTeam.unsized.length + (tabData.dashTeam.unsized.length === 1 ? ' task has' : ' tasks have') + ' no story points'"></button>
                                 <span>and adds nothing to the story points and shares above.</span>
                             </p>
                         </section>
@@ -227,12 +227,12 @@
                 <template x-if="mode === 'my'">
                     <div class="flex flex-col gap-4">
                         <div class="grid gap-4 xl:grid-cols-2">
-                            @foreach (['byProject' => ['Incomplete tasks by project', 'Tasks of mine still to do. Only me: tasks in no project.', 'dash-proj'], 'sectionBars' => ['Incomplete tasks by section', 'Tasks of mine still to do, by their section in My tasks.', 'dash-sec']] as $rows => [$title, $text, $id])
+                            @foreach (['tabData.dashByProject' => ['Incomplete tasks by project', 'Tasks of mine still to do. Only me: tasks in no project.', 'dash-proj'], 'tabData.dashSectionBars' => ['Incomplete tasks by section', 'Tasks of mine still to do, by their section in My tasks.', 'dash-sec']] as $rows => [$title, $text, $id])
                                     <section class="{{ $card }} p-5" aria-labelledby="{{ $id }}" x-data="{ all: false }">
                                         <h2 id="{{ $id }}" class="{{ $head }}">{{ $title }}</h2>
                                         <p class="{{ $sub }}">{{ $text }}</p>
                                         <ul class="mt-4 flex flex-col gap-0.5">
-                                            <template x-for="r in {{ $rows === 'byProject' ? '(all ? byProject : byProject.slice(0, 8))' : $rows }}" :key="r.key || '_none'">
+                                            <template x-for="r in {{ $rows === 'tabData.dashByProject' ? '(all ? tabData.dashByProject : tabData.dashByProject.slice(0, 8))' : $rows }}" :key="r.key || '_none'">
                                                 <li>
                                                     <button type="button" class="group grid w-full grid-cols-[12rem_minmax(0,1fr)] max-md:grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent"
                                                             :disabled="!r.list.length" @click="openDrill('Incomplete: ' + r.label, r.list)" :aria-label="r.label + ': ' + r.list.length + ' incomplete' + (r.list.length ? '. Show them' : '')">
@@ -249,9 +249,9 @@
                                                 </li>
                                             </template>
                                         </ul>
-                                        @if ($rows === 'byProject')
-                                            <p x-show="!byProject.length" class="px-2 py-1.5 text-[13px] text-fg-3">Nothing left to do.</p>
-                                            <button type="button" x-show="byProject.length > 8" class="mt-1 ml-1 {{ $link }} text-[12px] text-accent-text" @click="all = !all" :aria-expanded="all" x-text="all ? 'Show less' : 'Show ' + (byProject.length - 8) + ' more'"></button>
+                                        @if ($rows === 'tabData.dashByProject')
+                                            <p x-show="!tabData.dashByProject.length" class="px-2 py-1.5 text-[13px] text-fg-3">Nothing left to do.</p>
+                                            <button type="button" x-show="tabData.dashByProject.length > 8" class="mt-1 ml-1 {{ $link }} text-[12px] text-accent-text" @click="all = !all" :aria-expanded="all" x-text="all ? 'Show less' : 'Show ' + (tabData.dashByProject.length - 8) + ' more'"></button>
                                         @endif
                                     </section>
                             @endforeach
@@ -262,7 +262,7 @@
                             <section class="{{ $card }} min-w-0 p-5" aria-labelledby="dash-daily">
                                 <h2 id="dash-daily" class="{{ $head }}">Completed per day</h2>
                                 <p class="{{ $sub }}">Tasks I marked complete in the last 14 days.</p>
-                                <x-dash-columns class="mt-5" rows="daily" :cols="14" caption="Tasks completed per day, the last 14 days" pick="openDrill('Completed on ' + d.label, d.list)" />
+                                <x-dash-columns class="mt-5" rows="tabData.dashDaily" :cols="14" caption="Tasks completed per day, the last 14 days" pick="openDrill('Completed on ' + d.label, d.list)" />
                             </section>
                             {{-- Time logged per day (DB5): giờ của mình, khi ghi giờ được ở đâu đó hoặc đã có giờ --}}
                             <template x-if="showTime">

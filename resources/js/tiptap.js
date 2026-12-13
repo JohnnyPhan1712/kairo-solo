@@ -6,8 +6,10 @@ import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
+import { closeHistory } from '@tiptap/pm/history';
 import { Fragment, Slice } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
+import { TableMap } from '@tiptap/pm/tables';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Suggestion from '@tiptap/suggestion';
@@ -156,13 +158,22 @@ const Picture = Image.extend({
                             w = Math.round(Math.min(max, Math.max(80, w0 + (ev.clientX - x0) * (side === 'right' ? 2 : -2))));
                             frame.style.width = w + 'px';
                         };
-                        const up = () => {
+                        const endDrag = (commit) => {
                             bar.removeEventListener('pointermove', move);
+                            bar.removeEventListener('pointerup', onUp);
+                            bar.removeEventListener('pointercancel', onCancel);
+                            if (!commit) {
+                                frame.style.width = node.attrs.width ? node.attrs.width + 'px' : '';
+                                return;
+                            }
                             const p = getPos();
                             if (p != null && w !== w0) editor.view.dispatch(editor.state.tr.setNodeMarkup(p, null, { ...node.attrs, width: w >= max ? null : w }));
                         };
+                        const onUp = () => endDrag(true);
+                        const onCancel = () => endDrag(false);
                         bar.addEventListener('pointermove', move);
-                        bar.addEventListener('pointerup', up, { once: true });
+                        bar.addEventListener('pointerup', onUp, { once: true });
+                        bar.addEventListener('pointercancel', onCancel, { once: true });
                     });
                     frame.append(bar);
                 }
@@ -493,6 +504,8 @@ const DragHandle = Extension.create({
                         const node = view.state.doc.nodeAt(m.pos);
                         const stop = m.group ? m.end : m.pos + node.nodeSize;
                         if (s.pos >= m.pos && s.pos <= stop) return true; // thả lại chỗ cũ
+                        // Đóng nhóm Undo trước khi kéo thả khối để Ctrl+Z chỉ hoàn tác thao tác kéo, không nuốt chữ vừa gõ
+                        view.dispatch(closeHistory(view.state.tr));
                         const tr = m.group ? removeRuns(view.state.tr, m.group) : view.state.tr.deleteRange(m.pos, stop);
                         const to = tr.mapping.map(s.pos);
                         if (m.group) {
@@ -590,7 +603,7 @@ const DragHandle = Extension.create({
                     };
                     const place = (e) => {
                         if (!editor.isEditable || view.dragging) return;
-                        if (h.contains(e.target) || fb.contains(e.target)) return;
+                        if (h.contains(e.target) || fb.contains(e.target) || e.target.closest?.('.rte-tbl-ctrl, .rte-tbl-menu, .column-resize-handle')) return;
                         lastY = e.clientY;
                         const a = hit(view.state.doc, 0, e.clientY);
                         hovering = !!a;
@@ -782,7 +795,7 @@ const BoxSelect = Extension.create({
                     box.hidden = true;
                     document.body.append(box);
                     let drag = null; // { x, y (theo nội dung vùng cuộn), cx, cy, moved, raf }
-                    const SKIP = 'button, a, input, textarea, select, label, aside, [role=button], [role=menu], [role=dialog]';
+                    const SKIP = 'button, a, input, textarea, select, label, aside, [role=button], [role=menu], [role=dialog], .rte-tbl-ctrl, .rte-tbl-menu, .column-resize-handle';
                     const pick = () => {
                         const top = Math.min(drag.y - area.scrollTop, drag.cy), bottom = Math.max(drag.y - area.scrollTop, drag.cy);
                         const left = Math.min(drag.x, drag.cx), right = Math.max(drag.x, drag.cx);
@@ -914,14 +927,30 @@ const Find = Extension.create({
         ];
     },
 });
+// Mở mọi tiêu đề đang thu gọn che mất vị trí pos (dùng cho Search this page, Outline, Comment thread — WS5)
+export function unfoldPos(view, pos) {
+    if (!view || pos == null) return;
+    const list = foldKey.getState(view.state);
+    if (!list?.length) return;
+    const clamped = Math.max(0, Math.min(pos, view.state.doc.content.size));
+    const idx = view.state.doc.resolve(clamped).index(0);
+    for (let guard = 0; guard < 12; guard++) {
+        const cur = foldKey.getState(view.state);
+        const hid = hiddenBy(view.state.doc, cur, idx);
+        if (hid === false) break;
+        view.dispatch(view.state.tr.setMeta(foldKey, hid).setMeta('addToHistory', false));
+    }
+}
+
 // Đặt chữ cần tìm và chỗ thứ i (vòng quanh), cuộn tới chỗ đó; trả số chỗ khớp
 export function find(editor, q, i) {
     editor.view.dispatch(editor.state.tr.setMeta(findKey, { q, i }));
     const list = matches(editor.state.doc, q);
     const cur = list[((i % list.length) + list.length) % list.length];
     if (cur) {
+        unfoldPos(editor.view, cur.from);
         const { node } = editor.view.domAtPos(cur.from);
-        (node.nodeType === 3 ? node.parentElement : node).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        (node.nodeType === 3 ? node.parentElement : node)?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
     return list.length;
 }
@@ -1006,11 +1035,452 @@ export function threadPos(doc, thread) {
     return at;
 }
 
+// WS5: Điều khiển bảng trực tiếp kiểu Notion — thanh + cạnh phải/đáy để thêm cột/hàng và tay nắm hàng/cột mở menu
+// ngữ cảnh (chèn trước/sau, nhân bản, bật/tắt tiêu đề, xóa). Chỉ gắn khi editor chỉnh sửa được, ẩn hoàn toàn ở bản chỉ đọc & PDF.
+const tableCtrlKey = new PluginKey('tableControls');
+const TableControls = Extension.create({
+    name: 'tableControls',
+    addProseMirrorPlugins() {
+        const editor = this.editor;
+        return [
+            new Plugin({
+                key: tableCtrlKey,
+                view(view) {
+                    const host = view.dom.parentElement;
+                    if (!host || !editor.isEditable) return {};
+
+                    const mkBtn = (cls, label, html, attr) => {
+                        const b = make('button', 'rte-tbl-ctrl ' + cls, html);
+                        b.type = 'button';
+                        b.hidden = true;
+                        b.title = label;
+                        b.setAttribute('aria-label', label);
+                        b.setAttribute(attr, '');
+                        b.addEventListener('mousedown', (e) => e.preventDefault());
+                        host.append(b);
+                        return b;
+                    };
+                    const addCol = mkBtn('rte-tbl-add-col', 'Add column', icon('plus', 13), 'data-tbl-add-col');
+                    const addRow = mkBtn('rte-tbl-add-row', 'Add row', icon('plus', 13), 'data-tbl-add-row');
+                    const rowGrip = mkBtn('rte-tbl-row-grip', 'Row actions', icon('grip-vertical', 12), 'data-tbl-row-grip');
+                    const colGrip = mkBtn('rte-tbl-col-grip', 'Column actions', icon('grip-vertical', 12), 'data-tbl-col-grip');
+                    rowGrip.setAttribute('aria-haspopup', 'menu');
+                    colGrip.setAttribute('aria-haspopup', 'menu');
+
+                    let cur = null; // { tableEl, wrapEl, tablePos, rowIdx, colIdx, rowEl, cellEl }
+                    let menuEl = null;
+                    let menuKind = null;
+                    let hideTimer = null;
+
+                    const closeMenu = () => {
+                        if (menuEl) {
+                            menuEl.remove();
+                            menuEl = null;
+                        }
+                        menuKind = null;
+                        rowGrip.removeAttribute('aria-expanded');
+                        colGrip.removeAttribute('aria-expanded');
+                    };
+                    const hide = () => {
+                        closeMenu();
+                        cur = null;
+                        addCol.hidden = addRow.hidden = rowGrip.hidden = colGrip.hidden = true;
+                    };
+                    const cancelHide = () => {
+                        if (hideTimer) {
+                            clearTimeout(hideTimer);
+                            hideTimer = null;
+                        }
+                    };
+                    const scheduleHide = () => {
+                        if (menuEl) return;
+                        cancelHide();
+                        hideTimer = setTimeout(() => {
+                            if (!menuEl) hide();
+                        }, 180);
+                    };
+
+                    // Tìm bảng, hàng, cột logic qua TableMap của ProseMirror (đúng cả khi có ô gộp)
+                    const resolveFromCell = (cellEl) => {
+                        if (!cellEl || !view.dom.contains(cellEl)) return null;
+                        const tableEl = cellEl.closest('table');
+                        const rowEl = cellEl.closest('tr');
+                        if (!tableEl || !rowEl) return null;
+                        let domPos;
+                        try {
+                            domPos = view.posAtDOM(cellEl, 0);
+                        } catch {
+                            return null;
+                        }
+                        const $p = view.state.doc.resolve(Math.min(domPos, view.state.doc.content.size));
+                        let tableDepth = -1;
+                        let cellDepth = -1;
+                        for (let d = $p.depth; d > 0; d--) {
+                            const name = $p.node(d).type.name;
+                            if (cellDepth < 0 && (name === 'tableCell' || name === 'tableHeader')) cellDepth = d;
+                            if (name === 'table') {
+                                tableDepth = d;
+                                break;
+                            }
+                        }
+                        if (tableDepth < 0 || cellDepth < 0) return null;
+                        const tablePos = $p.before(tableDepth);
+                        const tableNode = $p.node(tableDepth);
+                        const map = TableMap.get(tableNode);
+                        const cellOff = $p.before(cellDepth) - (tablePos + 1);
+                        let rect;
+                        try {
+                            rect = map.findCell(cellOff);
+                        } catch {
+                            return null;
+                        }
+                        return {
+                            tableEl,
+                            wrapEl: tableEl.closest('.tableWrapper') || tableEl,
+                            tablePos,
+                            rowIdx: rect.top,
+                            colIdx: rect.left,
+                            rowEl,
+                            cellEl,
+                        };
+                    };
+
+                    const resolveFromSelection = () => {
+                        const { $from } = view.state.selection;
+                        let cellDepth = -1;
+                        for (let d = $from.depth; d > 0; d--) {
+                            const name = $from.node(d).type.name;
+                            if (name === 'tableCell' || name === 'tableHeader') {
+                                cellDepth = d;
+                                break;
+                            }
+                        }
+                        if (cellDepth < 0) return null;
+                        const dom = view.nodeDOM($from.before(cellDepth));
+                        return dom instanceof HTMLElement ? resolveFromCell(dom) : null;
+                    };
+
+                    const layout = () => {
+                        if (!cur || !editor.isEditable || !cur.tableEl.isConnected || !cur.rowEl.isConnected || !cur.cellEl.isConnected) return hide();
+                        if (view.dom.classList.contains('resize-cursor')) {
+                            addCol.hidden = addRow.hidden = rowGrip.hidden = colGrip.hidden = true;
+                            return;
+                        }
+                        const box = host.getBoundingClientRect();
+                        const tr = cur.tableEl.getBoundingClientRect();
+                        const wr = cur.wrapEl.getBoundingClientRect();
+                        const rr = cur.rowEl.getBoundingClientRect();
+                        const cr = cur.cellEl.getBoundingClientRect();
+                        if (!tr.width || !tr.height) return hide();
+                        const visL = Math.max(tr.left, wr.left);
+                        const visR = Math.min(tr.right, wr.right);
+
+                        Object.assign(addCol.style, {
+                            left: visR - box.left + 4 + 'px',
+                            top: tr.top - box.top + 'px',
+                            height: tr.height + 'px',
+                        });
+                        Object.assign(addRow.style, {
+                            left: visL - box.left + 'px',
+                            top: tr.bottom - box.top + 4 + 'px',
+                            width: Math.max(40, visR - visL) + 'px',
+                        });
+                        Object.assign(rowGrip.style, {
+                            left: visL - box.left - 9 + 'px',
+                            top: rr.top - box.top + rr.height / 2 - 11 + 'px',
+                        });
+                        const colCenter = Math.max(visL + 11, Math.min(visR - 11, cr.left + cr.width / 2));
+                        Object.assign(colGrip.style, {
+                            left: colCenter - box.left - 11 + 'px',
+                            top: tr.top - box.top - 9 + 'px',
+                        });
+                        addCol.hidden = addRow.hidden = rowGrip.hidden = colGrip.hidden = false;
+                    };
+
+                    // Đặt con trỏ vào đúng ô (rowIdx, colIdx) trước khi chạy lệnh bảng
+                    const focusLogicalCell = (tablePos, rIdx, cIdx) => {
+                        const tableNode = view.state.doc.nodeAt(tablePos);
+                        if (!tableNode || tableNode.type.name !== 'table') return false;
+                        const map = TableMap.get(tableNode);
+                        const rr = Math.max(0, Math.min(rIdx, map.height - 1));
+                        const cc = Math.max(0, Math.min(cIdx, map.width - 1));
+                        const off = map.map[rr * map.width + cc];
+                        const pos = tablePos + 1 + off + 1;
+                        view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos))));
+                        view.focus();
+                        return true;
+                    };
+
+                    const duplicateRow = (tablePos, rIdx) => {
+                        const tableNode = view.state.doc.nodeAt(tablePos);
+                        if (!tableNode || tableNode.type.name !== 'table' || rIdx < 0 || rIdx >= tableNode.childCount) return;
+                        const map = TableMap.get(tableNode);
+                        // Nếu có ô gộp dọc (rowspan > 1) xuyên ranh giới hàng rIdx -> rIdx+1, giao cho prosemirror-tables thêm hàng chuẩn rồi chép nội dung ô
+                        const crosses =
+                            rIdx + 1 < map.height &&
+                            Array.from({ length: map.width }, (_, c) => map.map[rIdx * map.width + c] === map.map[(rIdx + 1) * map.width + c]).some(Boolean);
+                        if (crosses) {
+                            if (focusLogicalCell(tablePos, rIdx, 0)) editor.chain().focus().addRowAfter().run();
+                            return;
+                        }
+                        const rowNode = tableNode.child(rIdx);
+                        const seen = new Set();
+                        const cells = [];
+                        for (let c = 0; c < map.width; c++) {
+                            const off = map.map[rIdx * map.width + c];
+                            if (seen.has(off)) continue;
+                            seen.add(off);
+                            const cell = tableNode.nodeAt(off);
+                            if (!cell) continue;
+                            const attrs = cell.attrs.rowspan > 1 ? { ...cell.attrs, rowspan: 1 } : cell.attrs;
+                            cells.push(cell.type.create(attrs, cell.content));
+                        }
+                        const copy = rowNode.type.create(rowNode.attrs, Fragment.fromArray(cells));
+                        let insertPos = tablePos + 1;
+                        for (let i = 0; i <= rIdx; i++) insertPos += tableNode.child(i).nodeSize;
+                        const tr = view.state.tr.insert(insertPos, copy);
+                        tr.setSelection(TextSelection.near(tr.doc.resolve(insertPos + 2)));
+                        view.dispatch(tr.scrollIntoView());
+                        view.focus();
+                    };
+
+                    const duplicateColumn = (tablePos, cIdx) => {
+                        const tableNode = view.state.doc.nodeAt(tablePos);
+                        if (!tableNode || tableNode.type.name !== 'table') return;
+                        const map = TableMap.get(tableNode);
+                        if (cIdx < 0 || cIdx >= map.width) return;
+                        const newRows = [];
+                        let rowRel = 0;
+                        for (let r = 0; r < tableNode.childCount; r++) {
+                            const row = tableNode.child(r);
+                            const cells = [];
+                            let cellRel = rowRel + 1;
+                            row.forEach((cell) => {
+                                const rect = map.findCell(cellRel);
+                                const covers = rect.left <= cIdx && cIdx < rect.right;
+                                const spansAcross = covers && cIdx + 1 < rect.right;
+                                if (spansAcross) {
+                                    // Ô gộp ngang đi xuyên qua vết cắt cIdx -> cIdx+1: tăng colspan thêm 1 để giữ vững cấu trúc lưới
+                                    const cw = Array.isArray(cell.attrs.colwidth)
+                                        ? [...cell.attrs.colwidth.slice(0, cIdx - rect.left + 1), cell.attrs.colwidth[cIdx - rect.left] ?? cell.attrs.colwidth[0], ...cell.attrs.colwidth.slice(cIdx - rect.left + 1)]
+                                        : null;
+                                    cells.push(cell.type.create({ ...cell.attrs, colspan: (cell.attrs.colspan || 1) + 1, colwidth: cw }, cell.content));
+                                } else {
+                                    cells.push(cell);
+                                    if (covers) {
+                                        const sub = cIdx - rect.left;
+                                        const w = Array.isArray(cell.attrs.colwidth) ? [cell.attrs.colwidth[sub] ?? cell.attrs.colwidth[0]] : null;
+                                        // Giữ nguyên rowspan của ô gốc để bản sao khớp trọn các hàng bên dưới trong 1 giao dịch nguyên tử
+                                        cells.push(cell.type.create({ ...cell.attrs, colspan: 1, colwidth: w }, cell.content));
+                                    }
+                                }
+                                cellRel += cell.nodeSize;
+                            });
+                            newRows.push(row.type.create(row.attrs, Fragment.fromArray(cells)));
+                            rowRel += row.nodeSize;
+                        }
+                        const nextTable = tableNode.type.create(tableNode.attrs, Fragment.fromArray(newRows));
+                        const tr = view.state.tr.replaceWith(tablePos, tablePos + tableNode.nodeSize, nextTable);
+                        view.dispatch(tr.scrollIntoView());
+                        view.focus();
+                    };
+
+                    let menuRaf = 0;
+                    const openMenu = (kind, anchor) => {
+                        if (!cur) return;
+                        if (menuEl && menuKind === kind) return closeMenu();
+                        closeMenu();
+                        const snap = { ...cur };
+                        const tableNode = view.state.doc.nodeAt(snap.tablePos);
+                        if (!tableNode) return;
+                        const map = TableMap.get(tableNode);
+                        const canDel = kind === 'row' ? map.height > 1 : map.width > 1;
+                        const items = kind === 'row'
+                            ? [
+                                  { label: 'Insert row above', run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().addRowBefore().run() },
+                                  { label: 'Insert row below', run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().addRowAfter().run() },
+                                  { label: 'Duplicate row', run: () => duplicateRow(snap.tablePos, snap.rowIdx) },
+                                  { sep: true },
+                                  { label: 'Toggle header row', run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().toggleHeaderRow().run() },
+                                  { sep: true },
+                                  { label: 'Delete row', danger: true, disabled: !canDel, run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().deleteRow().run() },
+                              ]
+                            : [
+                                  { label: 'Insert column left', run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().addColumnBefore().run() },
+                                  { label: 'Insert column right', run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().addColumnAfter().run() },
+                                  { label: 'Duplicate column', run: () => duplicateColumn(snap.tablePos, snap.colIdx) },
+                                  { sep: true },
+                                  { label: 'Toggle header column', run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().toggleHeaderColumn().run() },
+                                  { sep: true },
+                                  { label: 'Delete column', danger: true, disabled: !canDel, run: () => focusLogicalCell(snap.tablePos, snap.rowIdx, snap.colIdx) && editor.chain().focus().deleteColumn().run() },
+                              ];
+
+                        const ul = make('ul', 'rte-tbl-menu');
+                        ul.setAttribute('role', 'menu');
+                        ul.setAttribute('aria-label', kind === 'row' ? 'Row actions' : 'Column actions');
+                        for (const it of items) {
+                            const li = document.createElement('li');
+                            if (it.sep) {
+                                li.className = 'rte-tbl-menu-sep';
+                                li.setAttribute('role', 'separator');
+                                ul.append(li);
+                                continue;
+                            }
+                            const b = make('button', 'rte-tbl-menu-item' + (it.danger ? ' is-danger' : ''));
+                            b.type = 'button';
+                            b.setAttribute('role', 'menuitem');
+                            b.textContent = it.label;
+                            if (it.disabled) b.disabled = true;
+                            b.addEventListener('mousedown', (e) => e.preventDefault());
+                            b.addEventListener('click', () => {
+                                closeMenu();
+                                it.run();
+                                cancelAnimationFrame(menuRaf);
+                                menuRaf = requestAnimationFrame(() => {
+                                    if (editor.isDestroyed) return;
+                                    const next = resolveFromSelection();
+                                    if (next) {
+                                        cur = next;
+                                        layout();
+                                    } else hide();
+                                });
+                            });
+                            li.append(b);
+                            ul.append(li);
+                        }
+                        document.body.append(ul);
+                        const ar = anchor.getBoundingClientRect();
+                        const mw = ul.offsetWidth || 184;
+                        const mh = ul.offsetHeight || 220;
+                        const left = Math.max(8, Math.min(kind === 'row' ? ar.left - mw - 6 : ar.left, innerWidth - mw - 8));
+                        const top = ar.bottom + mh + 12 > innerHeight ? Math.max(8, ar.top - mh - 6) : ar.bottom + 6;
+                        Object.assign(ul.style, { left: left + 'px', top: top + 'px' });
+                        menuEl = ul;
+                        menuKind = kind;
+                        (kind === 'row' ? rowGrip : colGrip).setAttribute('aria-expanded', 'true');
+                        ul.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+                    };
+
+                    addCol.addEventListener('click', () => {
+                        if (!cur) return;
+                        const tableNode = view.state.doc.nodeAt(cur.tablePos);
+                        if (!tableNode) return;
+                        const map = TableMap.get(tableNode);
+                        if (focusLogicalCell(cur.tablePos, 0, map.width - 1)) editor.chain().focus().addColumnAfter().run();
+                    });
+                    addRow.addEventListener('click', () => {
+                        if (!cur) return;
+                        const tableNode = view.state.doc.nodeAt(cur.tablePos);
+                        if (!tableNode) return;
+                        const map = TableMap.get(tableNode);
+                        if (focusLogicalCell(cur.tablePos, map.height - 1, 0)) editor.chain().focus().addRowAfter().run();
+                    });
+                    rowGrip.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openMenu('row', rowGrip);
+                    });
+                    colGrip.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openMenu('col', colGrip);
+                    });
+
+                    for (const btn of [addCol, addRow, rowGrip, colGrip]) {
+                        btn.addEventListener('mouseenter', cancelHide);
+                        btn.addEventListener('mouseleave', scheduleHide);
+                    }
+
+                    const onMove = (e) => {
+                        if (!editor.isEditable || menuEl || view.dragging) return;
+                        if (e.target.closest?.('.rte-tbl-ctrl')) {
+                            cancelHide();
+                            return;
+                        }
+                        const cell = e.target.closest?.('td, th');
+                        if (!cell || !view.dom.contains(cell)) {
+                            if (cur) scheduleHide();
+                            return;
+                        }
+                        cancelHide();
+                        if (cur && cur.cellEl === cell) return layout();
+                        const next = resolveFromCell(cell);
+                        if (next) {
+                            cur = next;
+                            layout();
+                        }
+                    };
+                    const onLeave = (e) => {
+                        if (menuEl || host.contains(e.relatedTarget)) return;
+                        scheduleHide();
+                    };
+                    const onDocDown = (e) => {
+                        if (!menuEl) return;
+                        if (menuEl.contains(e.target) || e.target.closest?.('.rte-tbl-row-grip, .rte-tbl-col-grip')) return;
+                        closeMenu();
+                    };
+                    const onKeyDown = (e) => {
+                        if (menuEl && e.key === 'Escape') {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            closeMenu();
+                            view.focus();
+                        }
+                    };
+                    const onScroll = () => {
+                        if (menuEl) closeMenu();
+                        if (cur) layout();
+                    };
+
+                    host.addEventListener('mousemove', onMove);
+                    host.addEventListener('mouseleave', onLeave);
+                    document.addEventListener('mousedown', onDocDown, true);
+                    document.addEventListener('keydown', onKeyDown, true);
+                    window.addEventListener('scroll', onScroll, true);
+                    window.addEventListener('resize', onScroll);
+
+                    return {
+                        update(v) {
+                            if (!editor.isEditable) return hide();
+                            const selCell = resolveFromSelection();
+                            if (selCell && (!cur || v.state.doc !== cur._doc || cur.tableEl !== selCell.tableEl)) {
+                                cur = { ...selCell, _doc: v.state.doc };
+                                layout();
+                            } else if (cur && cur.cellEl.isConnected) {
+                                const refreshed = resolveFromCell(cur.cellEl);
+                                if (refreshed) {
+                                    cur = { ...refreshed, _doc: v.state.doc };
+                                    layout();
+                                } else hide();
+                            } else if (cur) {
+                                hide();
+                            }
+                        },
+                        destroy() {
+                            cancelAnimationFrame(menuRaf);
+                            cancelHide();
+                            closeMenu();
+                            host.removeEventListener('mousemove', onMove);
+                            host.removeEventListener('mouseleave', onLeave);
+                            document.removeEventListener('mousedown', onDocDown, true);
+                            document.removeEventListener('keydown', onKeyDown, true);
+                            window.removeEventListener('scroll', onScroll, true);
+                            window.removeEventListener('resize', onScroll);
+                            addCol.remove();
+                            addRow.remove();
+                            rowGrip.remove();
+                            colGrip.remove();
+                        },
+                    };
+                },
+            }),
+        ];
+    },
+});
+
 // 2026-11-21: Markdown thành nội dung editor (JSON): marked ra HTML, đọc lại theo đúng các khối editor có. Link javascript: và
 // thẻ lạ (script, onclick...) bị bỏ ở bước này; HTML được đọc trong tài liệu tách rời nên không chạy gì.
 let mdExtensions = null;
 export function markdownDoc(text) {
-    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, TaskList, TaskItem.configure({ nested: true }), TableKit, InlineMath, BlockMath];
+    mdExtensions ||= [StarterKit.configure({ link: { defaultProtocol: 'https' } }), Highlight, Image, TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: true, cellMinWidth: 64 } }), InlineMath, BlockMath];
     const doc = generateJSON(markdownHtml(text), mdExtensions);
     if (!doc.content?.length) doc.content = [{ type: 'paragraph' }];
     return doc;
@@ -1082,6 +1552,7 @@ export function createEditor(o) {
         plusAt = null;
         if (pos != null)
             setTimeout(() => {
+                if (ed.isDestroyed) return;
                 const n = ed.state.doc.nodeAt(pos);
                 if (n && n.textContent === '/') ed.commands.deleteRange({ from: pos + 1, to: pos + 2 });
             });
@@ -1102,8 +1573,8 @@ export function createEditor(o) {
             Code.configure({ lowlight, defaultLanguage: 'plaintext', enableTabIndentation: true, tabSize: 2, pick: o.codeLang }),
             Highlight,
             Picture,
-            // Ô bình luận như Asana: không có 6 chấm và nút + (o.handle === false)
-            ...(o.handle === false ? [] : [DragHandle.configure({ plus, menu: o.blockMenu })]),
+            // Ô bình luận như Asana: không có 6 chấm và nút + (o.handle === false); trang chỉ đọc không gắn tay nắm & điều khiển bảng
+            ...(o.handle === false || o.editable === false ? [] : [DragHandle.configure({ plus, menu: o.blockMenu }), TableControls]),
             BoxSelect, // Page: kéo khung từ chỗ trống chọn nhiều khối (tự tắt nếu không có data-box-select)
             Fold.configure({ store: o.fold || null }),
             Find,
@@ -1113,7 +1584,7 @@ export function createEditor(o) {
             CommentLook,
             TaskList,
             TaskItem.configure({ nested: true }),
-            TableKit.configure({ table: { resizable: false } }),
+            TableKit.configure({ table: { resizable: true, cellMinWidth: 64 } }),
             // 2026-11-24, như Asana: dòng trống đang gõ gợi ý theo loại khối ("Heading 1" cùng cỡ tiêu đề), không phải câu dài
             // (ô mô tả truyền hàm: gợi ý khác nhau khi đang gõ và khi không)
             Placeholder.configure({
