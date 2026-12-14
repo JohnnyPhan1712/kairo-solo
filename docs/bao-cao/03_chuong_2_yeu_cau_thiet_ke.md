@@ -243,7 +243,7 @@ Toàn bộ **115 quy tắc nghiệp vụ** (`BR01.01`–`BR16.02`) được tổ
 | BR03.07 | **Trang soạn bài cập nhật trạng thái (2026-11-30, như Asana):** Chọn trạng thái ở Draft an update (hoặc Update status) tạo bản nháp (`status_drafts`) và mở trang toàn màn hình `/status-drafts/{id}`; nháp tự lưu khi ngừng.... |
 | BR03.08 | **Mẫu dự án:** Mẫu do người dùng tự lưu (`project_templates`), của riêng người lưu (chỉ người đó thấy, dùng, xóa), tối đa 50 mẫu mỗi người, tên ≤100, lưu lại cùng tên (khôn.... |
 | BR03.09 | **Mẫu dự án có việc (2026-11-30, như Asana Save as template / Use template; thay quyết định 2026-11-05 mẫu không chép việc):** Hộp Save as template có ô **Include tasks** (mặc định bật): chép mọi việc chưa xong và việc con của chúng (việc đã xong, trong Trash, việc con của việc đã xo.... |
-| BR03.10 | **Template gallery và các bước tạo dự án (2026-11-30, như Asana; thay hộp New project):** New project (Projects, + Create › Project) mở trang toàn màn hình `/projects/new`: thanh trên có Import, Blank project, ✕ (về trang trước); **Your templates*.... |
+| BR03.10 | **Template gallery và các bước tạo dự án (2026-11-30, như Asana; thay hộp New project):** New project (Projects, + Create › Project) mở trang toàn màn hình `/projects/new`: thanh trên có Import, Blank project, ✕ (về trang trước); mục **Your templates** liệt kê các mẫu dự án đã lưu kèm xem trước cấu trúc và tùy chọn chép việc theo ngày bắt đầu mới. |
 | BR03.11 | **Mẫu thuộc tính:** Mẫu field do người dùng tự lưu (`field_templates`): tên ≤100, kiểu field, option (≤100, kèm màu); của riêng người lưu, tối đa 50, trùng tên là cập nhật; khôn.... |
 | | **04. View và tổ chức việc** |
 | BR04.01 | **View (tab):** Mỗi tab là một dòng `views` thuộc My tasks của một người hoặc một dự án. |
@@ -303,7 +303,7 @@ Toàn bộ **115 quy tắc nghiệp vụ** (`BR01.01`–`BR16.02`) được tổ
 | BR12.03 | **Inbox là hộp thông báo:** `inbox_notifications` không chứa việc chờ phân loại; không có thao tác nào ở Inbox đổi trạng thái việc. |
 | | **13. Tích hợp và nhập xuất** |
 | BR13.01 | **Sự kiện lịch chỉ đọc, khóa nhận diện:** Sự kiện của nguồn lịch là dữ liệu chỉ đọc. |
-| BR13.02 | **Thêm nguồn, tần suất, bộ lọc:** Thêm nguồn từ một trong hai: **A link (.ics)** (chỉ `http`/`https`, tối đa 2048 ký tự; tải theo NFR04, tối đa 3 chuyển hướng, chỉ IPv4) hoặc **My Google cale.... |
+| BR13.02 | **Thêm nguồn, tần suất, bộ lọc:** Thêm nguồn từ một trong hai: **A link (.ics)** (chỉ `http`/`https`, tối đa 2048 ký tự; tải theo NFR04, tối đa 3 chuyển hướng, chỉ IPv4) hoặc **My Google calendar** qua Google OAuth, cấu hình tần suất đồng bộ và bộ lọc từ khóa. |
 | BR13.03 | **Loại nguồn và sự kiện thành việc:** Một sự kiện thành tối đa một việc (`calendar_events.task_id` duy nhất). |
 | BR13.04 | **Ẩn sự kiện:** Người dùng Hide từng sự kiện (menu sự kiện ở Planner, Schedule; nút mắt ở ngăn Calendars); chỉ ẩn đúng sự kiện đó, không ẩn cả chuỗi lặp. |
 | BR13.05 | **Kết nối Google:** Mỗi người kết nối một tài khoản Google (`google_connections`, token mã hóa) dùng chung cho Meet, đọc lịch, ghi hạn. |
@@ -431,8 +431,6 @@ Hệ thống hiện có **75 use case** phân vào **16 phân hệ** (gồm 1 s�
 
 *Hình 2.1. Sơ đồ use case tổng quát (16 phân hệ và 9 tác nhân)*
 
-*Nguồn: Nhóm tự vẽ bằng PlantUML.*
-
 #### Sơ đồ Use Case chi tiết theo 16 phân hệ
 
 ![Sơ đồ Use Case phân hệ 01 – Tài khoản và cài đặt](tai-nguyen/use-case/UC01_TaiKhoan.png)
@@ -499,7 +497,7 @@ Hệ thống hiện có **75 use case** phân vào **16 phân hệ** (gồm 1 s�
 
 *Hình 2.17. Sơ đồ Use Case phân hệ 16 – Quản trị*
 
-*Ghi chú: Bản gốc độ phân giải cao của toàn bộ sơ đồ phân tích và thiết kế được lưu trữ tại thư mục Google Drive bàn giao (`https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing`).*
+*Ghi chú: Bản gốc độ phân giải cao của toàn bộ sơ đồ phân tích và thiết kế được lưu trữ tại [Thư mục Google Drive bàn giao](https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing).*
 
 ### 2.2.2. Đặc tả Use Case và sơ đồ hoạt động (Activity Diagram)
 
@@ -2114,7 +2112,7 @@ Hệ thống gồm **39 bảng nghiệp vụ** trên MySQL 8 (tách khỏi các 
 
 *Hình 2.93. Sơ đồ cơ sở dữ liệu mức vật lý (Crow's Foot, 39 bảng nghiệp vụ)*
 
-*Nguồn: Nhóm tự thiết kế và sinh trực tiếp từ đặc tả lược đồ dữ liệu. Liên kết Google Drive để xem sơ đồ ERD gốc độ phân giải cao và tệp `.drawio`: `https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing`.*
+*Ghi chú: Xem sơ đồ ERD gốc độ phân giải cao và tệp `.drawio` tại [Thư mục Google Drive bàn giao](https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing).*
 
 ### 2.3.2. Mô hình dữ liệu quan hệ
 
@@ -2886,7 +2884,6 @@ Các lược đồ quan hệ dưới đây được chuyển đổi trực tiế
 | 2 | `version` | `bigint` | Not Null, Default: `1` | Tăng mỗi khi phạm vi có thay đổi để trình duyệt tự làm mới không cần F5 |
 | 3 | `updated_at` | `timestamp` | Not Null | Thời điểm cập nhật bản ghi gần nhất |
 
-
 ### 2.3.4. Mô tả ràng buộc toàn vẹn
 
 Hệ thống thiết lập hệ thống ràng buộc toàn vẹn (RBTV) ở cả hai tầng — trực tiếp tại **MySQL 8** (`PRIMARY KEY`, `FOREIGN KEY`, `UNIQUE`, `CHECK`, cột sinh `GENERATED`) và tại **tầng nghiệp vụ Service/Policy** — chia theo hai nhóm chuẩn phân tích thiết kế dữ liệu:
@@ -3045,8 +3042,6 @@ Toàn bộ các liên kết khóa ngoại giữa 39 bảng được định ngh�
 
 *Hình 2.94. Sơ đồ kiến trúc tổng thể hệ thống*
 
-*Nguồn: Nhóm tự vẽ theo chuẩn C4 mức Container.*
-
 - **Ứng dụng web monolith phân tầng (Laravel 13 + MySQL 8.0/8.4):** Trình duyệt tương tác với máy chủ qua Nginx + PHP-FPM; giao diện kết xuất bằng Blade kết hợp Alpine.js, FullCalendar (riêng trang Schedule), Tiptap và KaTeX. Mọi kiểm tra phân quyền, nghiệp vụ, lọc HTML và đồng bộ ngoài đều thực thi ở phía PHP.
 - **Xử lý nền bằng Queue Worker (`kairo-queue.service` qua bảng `jobs`):** Tách các tác vụ gọi dịch vụ ngoài có độ trễ lớn khỏi chu kỳ HTTP: job `ProcessMeeting` (chép lời âm thanh và viết biên bản bằng Gemini, timeout 900 giây), job `PushGoogleCalendar` (đối soát hạn lên Google Calendar sau 30 giây) và email `UnblockedMail` (trễ 60 giây khớp thời hạn Undo).
 - **Bộ lập lịch (`php artisan schedule:run` mỗi phút):** Tự động chạy `notifications:send` (1 phút), `calendars:sync` và `meetings:close-stale` (5 phút), `meet:import` (10 phút), `meetings:sync-planned` (15 phút), `calendar:push` (1 giờ) và `trash:purge` (hàng ngày).
@@ -3061,8 +3056,6 @@ Toàn bộ các liên kết khóa ngoại giữa 39 bảng được định ngh�
 ![Tổ chức Model – View – Controller và các lớp bổ sung](tai-nguyen/kien-truc/cac-lop-mvc.png)
 
 *Hình 2.95. Tổ chức Model – View – Controller và các lớp bổ sung*
-
-*Nguồn: Nhóm tự vẽ theo chuẩn C4 mức Component.*
 
 **Bảng 2.125. Trách nhiệm các thành phần trong kiến trúc**
 
@@ -3082,8 +3075,6 @@ Toàn bộ các liên kết khóa ngoại giữa 39 bảng được định ngh�
 ![Sơ đồ phân rã 16 phân hệ theo 5 nhóm chức năng](tai-nguyen/kien-truc/phan-ra-phan-he.png)
 
 *Hình 2.96. Sơ đồ phân rã 16 phân hệ theo 5 nhóm chức năng*
-
-*Nguồn: Nhóm tự vẽ.*
 
 **Bảng 2.126. Danh sách 16 phân hệ chính (chia theo 5 nhóm A–E)**
 
@@ -3126,13 +3117,9 @@ Luồng nghiệp vụ xương sống của Kairo là **"từ mọi nguồn việ
 
 *Hình 2.97. Sơ đồ hoạt động tổng thể luồng nghiệp vụ chính*
 
-*Nguồn: Nhóm tự vẽ.*
-
 ![Sơ đồ trạng thái và mốc kế hoạch của việc](tai-nguyen/trang-thai/trang-thai-viec.png)
 
 *Hình 2.98. Sơ đồ trạng thái và mốc kế hoạch của việc*
-
-*Nguồn: Nhóm tự vẽ bằng PlantUML.*
 
 **Bảng 2.128. Bảng chuyển trạng thái và mốc kế hoạch**
 
@@ -3203,8 +3190,6 @@ Hệ thống có tổng cộng **232 route** (đo thực tế bằng `php artisa
 ![Sơ đồ điều hướng (sitemap)](tai-nguyen/kien-truc/so-do-dieu-huong.png)
 
 *Hình 2.99. Sơ đồ điều hướng (sitemap)*
-
-*Nguồn: Nhóm tự vẽ.*
 
 **Bảng 2.130. Danh sách màn hình chính**
 

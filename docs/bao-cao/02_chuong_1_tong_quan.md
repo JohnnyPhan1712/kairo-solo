@@ -26,8 +26,6 @@ Hệ thống phát triển bằng PHP (Laravel 13) và MySQL 8 theo mô hình MV
 
 *Hình 1.1. Sơ đồ tổng quan hệ thống*
 
-*Nguồn: Nhóm tự vẽ.*
-
 ## 1.2. Lý do chọn đề tài
 
 - Một sinh viên hoặc người đi làm nhận việc từ nhiều nơi: lịch học và hạn nộp bài trên Moodle, email nhắc hạn nộp, việc nhóm trên Zalo, việc tự đặt ra. Mỗi nguồn nằm ở một chỗ, không có nơi nào cho thấy "hôm nay có lịch gì, deadline gì, xếp vào giờ nào".

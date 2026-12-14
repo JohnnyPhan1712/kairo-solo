@@ -32,7 +32,7 @@ Các điểm nổi bật về kỹ thuật và nghiệp vụ:
 13. [Bảo mật](#13-bảo-mật)
 14. [Quy trình Git](#14-quy-trình-git)
 15. [Tài liệu và sản phẩm bàn giao](#15-tài-liệu-và-sản-phẩm-bàn-giao)
-16. [AI Development Log và nguồn thư viện](#16-ai-development-log-và-nguồn-thư-viện)
+16. [Ứng dụng AI và nguồn thư viện](#16-ứng-dụng-ai-và-nguồn-thư-viện)
 
 ---
 
@@ -411,21 +411,18 @@ npm run e2e
 
 ---
 
-## 16. AI Development Log và nguồn thư viện
+## 16. Ứng dụng AI và nguồn thư viện
 
-### 16.1. Nhật ký sử dụng công cụ AI tiêu biểu (AI Development Log)
+### 16.1. Ứng dụng AI hỗ trợ kiểm thử và rà soát
 
-Nhóm có sử dụng công cụ AI hỗ trợ trong phân tích, thiết kế, lập trình, kiểm thử và tài liệu hóa; mọi kết quả do AI đề xuất đều được nhóm rà soát, chỉnh sửa theo yêu cầu nghiệp vụ và xác minh bằng mã chạy thật và kiểm thử tự động.
+Nhóm trực tiếp thiết kế, cài đặt và làm chủ toàn bộ kiến trúc – mã nguồn hệ thống; AI chỉ được sử dụng có chọn lọc ở khâu hỗ trợ mở rộng ca kiểm thử, rà soát lỗi biên/bảo mật và đối chiếu tài liệu theo quy trình **kiểm chứng trước (*verification-first*, tham khảo tư duy của bộ quy trình `pstack` do kỹ sư Lauren Tan xây dựng)**: AI tự chạy kiểm thử thực tế trên công cụ dự án (PHPUnit, Playwright, Larastan, Pint) trước khi thành viên nhóm kiểm tra chéo (*double-check*) trên `git diff` và duyệt gộp.
 
-| Nhiệm vụ (Task) | Công cụ AI | Đầu vào / Ngữ cảnh | Kết quả AI | Quyết định của nhóm | Kiểm tra / Xác minh |
-| --- | --- | --- | --- | --- | --- |
-| Thiết kế CSDL 39 bảng và chuẩn hóa đặc tả 16 phân hệ | Claude Code / Antigravity | Đề bài IS207, kết quả khảo sát nền tảng thực tế, yêu cầu ràng buộc MySQL 8 | Đề xuất lược đồ 39 bảng, tách 16 phân hệ (75 UC, 115 BR) và kịch bản đánh số tự động | Rà soát, giữ cột sinh `owner_flag` + JSON `field_values` thay cho EAV phức tạp; khóa các quy tắc nghiệp vụ trọng yếu | Kiểm tra migration sạch trên MySQL 8 và chạy tự động `NghiepVuNumberingTest` |
-| Hiện thực hóa Audit Trail, phân quyền, Live Sync 3 tầng và các Service lõi | Claude Code / Antigravity | Đặc tả 16 phân hệ, kiến trúc MVC phân lớp Laravel 13 | Sinh khung trait `Auditable`, `AuditService`, `SyncService`, 13 Policy và 47 Service | Cưỡng chế xóa phải chạy trong `AuditService::batch()`; chọn đồng bộ 3 tầng không cần daemon WebSocket để phù hợp máy ảo Azure nhỏ | **889 PHPUnit test** (7.122 assertions) và kiểm thử đối nghịch quyền (`RouteAccessTest`, `BudgetTest`) |
-| Rà soát bảo mật Email DKIM, SSRF `.ics`, Budget và MCP OAuth | Claude Code / Antigravity | Chuẩn RFC 6376, RFC 5545, OWASP, tài liệu Passport & Laravel MCP | Đề xuất tự kiểm chữ ký DKIM (`MailAuth`), ghim IP `CURLOPT_RESOLVE`, xác nhận 2 bước MCP | Không tin header kết quả DKIM chuyển tiếp từ trung gian; yêu cầu kiểm chữ ký RSA-SHA256 trực tiếp kèm khóa DNS | 44 test `MailAuthTest`, `BudgetTest`, bộ `Mcp/*Test`, Larastan mức 5 (0 lỗi) |
-| Kiểm thử giao diện, truy cập (a11y) và tối ưu hiệu năng chuyển tab | Claude Code / Antigravity + Playwright | Các luồng người dùng chính, tiêu chuẩn WCAG A/AA, hồ sơ độ trễ chuyển tab | Xây bộ kịch bản E2E Playwright, phát hiện nút thắt DOM khi chuyển tab dự án lớn | Chấp nhận chuyển tab lười keep-alive + `content-visibility` để hạ p50 từ 3.321 ms còn **17,9–25,8 ms**; xử lý toàn bộ lỗi axe về 0 | **49 kịch bản Playwright E2E** (Desktop 1280×800 & Mobile 375×812), **0 lỗi axe WCAG A/AA** |
-| Sinh sơ đồ kỹ thuật và đối soát chéo báo cáo đồ án | Antigravity | Lược đồ CSDL 39 bảng, đặc tả 16 phân hệ, số liệu kiểm thử thực tế | Sinh sơ đồ ERD Crow's Foot, kiến trúc, luồng request, triển khai, bảo mật, CI/CD, Git và xuất Word trên nền template UIT | Đối chiếu thủ công từng số liệu, loại bỏ đường dẫn nội bộ và kiểm tra trực quan trang PDF/PNG xuất từ Word | Kiểm định hiển thị Word/PDF (391 trang, mục lục & danh mục tự động khớp) |
-
-*Nhật ký sử dụng AI đầy đủ và các minh chứng kèm theo được tổng hợp trong thư mục Google Drive bàn giao của nhóm (Mục 2).*
+| Nhiệm vụ | Đầu vào / Ngữ cảnh | Gợi ý của AI | Quyết định của nhóm | Kiểm tra / Xác minh |
+| --- | --- | --- | --- | --- |
+| Mở rộng ca kiểm thử biên và bảo mật | Quy tắc nghiệp vụ phân quyền, tải tệp và xác thực Email-to-Task | Đề xuất thêm các kịch bản biên (IDOR, giả mạo header DKIM, MIME đổi đuôi, vượt giới hạn 24h/ngày) | Chọn lọc các tình huống sát luồng thực tế, lược bỏ ca trùng lặp và tự bổ sung vào bộ kiểm thử | Chạy thực tế trên MySQL qua PHPUnit (`MailAuthTest`, `BudgetTest`, `RouteAccessTest`) |
+| Hỗ trợ kịch bản kiểm thử E2E & truy cập | Các luồng chính trên Desktop và Mobile cùng chuẩn WCAG A/AA | Gợi ý khung kịch bản Playwright và kiểm tra tương phản màu với `@axe-core/playwright` | Chỉ giữ luồng nghiệp vụ trọng yếu, tự tinh chỉnh bộ chọn DOM và kiểm tra lại độ tương phản nền tối | Chạy bộ Playwright `smoke` / `mobile` và tự kiểm tra trực tiếp trên trình duyệt |
+| Rà soát mã nguồn và nút thắt hiệu năng | Mã nguồn tầng Service/Alpine và cấu hình triển khai VPS hạn chế tài nguyên | Gợi ý hướng cải thiện phản hồi chuyển tab và cảnh báo nguy cơ thiếu `no-store` ở cache JSON | Từ chối các phương án đòi hỏi dựng thêm hạ tầng ngoài (WebSocket/Redis); chỉ áp dụng tối ưu cục bộ gọn nhẹ | Đo thời gian chuyển tab thực tế, kiểm tra `NoStoreHtmlTest`, Larastan mức 5 và Pint |
+| Hỗ trợ rà soát tính nhất quán tài liệu | Đặc tả phân hệ, sơ đồ và bản thảo các chương báo cáo | Hỗ trợ đối chiếu số liệu, mã tham chiếu và kiểm tra lỗi hiển thị bảng/định dạng khi xuất Word | Tự rà soát toàn bộ nội dung chuyên môn và chỉnh sửa trực tiếp từng chương theo yêu cầu đề bài | Chạy `NghiepVuNumberingTest` và kiểm tra trực quan bản PDF xuất từ Word |
 
 ### 16.2. Ghi nguồn thư viện và công cụ mã nguồn mở
 

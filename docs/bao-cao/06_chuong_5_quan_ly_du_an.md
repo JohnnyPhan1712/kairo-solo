@@ -16,7 +16,7 @@ Chương này trình bày khung quản lý dự án của nhóm **Lục Vương*
 | **Phạm vi** | **16 phân hệ nghiệp vụ** (5 nhóm chức năng, **75 use case**, **115 quy tắc nghiệp vụ**, **39 bảng CSDL** MySQL 8), ứng dụng Web responsive Light/Dark bằng PHP 8.4 / Laravel 13, tích hợp Mailgun, Google APIs, Gemini AI, MCP Server (OAuth 2.0, **47 tool**), Đồng bộ trực tiếp 3 tầng và triển khai trực tuyến tại `https://kairo-mail.tech` |
 | **Đối tượng sử dụng** | Cá nhân cần quản lý công việc và lập lịch theo khung giờ (người đi làm, sinh viên), các nhóm dự án nhỏ đến vừa (nhóm công việc, nhóm đồ án) và quản trị viên hệ thống |
 | **Thời gian** | `05/10/2026 – 18/12/2026` (Báo cáo cuối kỳ: `07/12/2026`; hạn nộp toàn bộ sản phẩm: `18/12/2026`) |
-| **Sản phẩm bàn giao** | Nộp trên Courses: Báo cáo đồ án Word/PDF và Slide thuyết trình. Tổng hợp đầy đủ trên Google Drive (`https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing`): mã nguồn Laravel 13 kèm bộ test tự động (**889 PHPUnit**, **49 Playwright E2E**), `README.md`, tệp SQL dump, video demo, ảnh sơ đồ gốc độ phân giải cao và minh chứng kiểm thử; vận hành trực tuyến & Project Hub tại `https://kairo-mail.tech` |
+| **Sản phẩm bàn giao** | Nộp trên Courses: Báo cáo đồ án Word/PDF và Slide thuyết trình. Tổng hợp đầy đủ trên [Thư mục Google Drive bàn giao](https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing): mã nguồn Laravel 13 kèm bộ test tự động (**889 PHPUnit**, **49 Playwright E2E**), `README.md`, tệp SQL dump, video demo, ảnh sơ đồ gốc độ phân giải cao và minh chứng kiểm thử; vận hành trực tuyến & Project Hub tại `https://kairo-mail.tech` |
 | **Tiêu chí thành công** | Hoàn chỉnh luồng nghiệp vụ chính từ nguồn ngoài → My tasks → Planner → Schedule → thực hiện/ghi giờ → hoàn thành; mọi kiểm quyền thực hiện phía máy chủ; bộ kiểm thử tự động, Pint và Larastan đạt chuẩn; vận hành ổn định trên môi trường online |
 | **Rủi ro chính** | Độ phức tạp đồng bộ lịch/email/OAuth ngoài (SSRF, giả mạo DKIM, giới hạn chế độ Testing của Google OAuth); độ trễ gọi API AI (Gemini) khi chép lời dài; xung đột chỉnh sửa đồng thời trên Page/View |
 | **Ràng buộc** | Backend PHP + MySQL theo yêu cầu đồ án môn IS207; không đưa khóa bí mật hay `.env` vào Git; không để lộ nội dung công việc cá nhân/dự án cho quản trị viên; giới hạn tài nguyên máy ảo Azure for Students (2 vCPU, 4 GB RAM) |
@@ -82,8 +82,6 @@ Quy trình quản lý mã nguồn thực tế áp dụng trong quá trình phát
 
 *Hình 5.1. Sơ đồ quy trình Git và nhánh phát triển*
 
-*Nguồn: Nhóm tự vẽ.*
-
 ## 5.5. Minh chứng đóng góp
 
 **Bảng 5.5. Minh chứng đóng góp của thành viên**
@@ -109,10 +107,9 @@ Nhóm sử dụng **chính hệ thống Kairo đang triển khai trực tuyến 
 - **Tài khoản demo dành cho Giảng viên (đã gắn sẵn quyền Commenter vào Project Hub):**
   - Email: `gv.demo@kairo-mail.tech`
   - Mật khẩu: `KairoDemo@2026`
-- **Thư mục Google Drive tổng hợp toàn bộ sản phẩm bàn giao** *(vì hệ thống Courses chỉ nhận Báo cáo Word và Slide; thư mục chứa mã nguồn, SQL dump, video demo, ảnh sơ đồ gốc độ phân giải cao gồm ERD/144 sơ đồ và minh chứng kiểm thử)*: `https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing`
+- **Thư mục Google Drive tổng hợp toàn bộ sản phẩm bàn giao** *(vì hệ thống Courses chỉ nhận Báo cáo Word và Slide; thư mục chứa mã nguồn, SQL dump, video demo, ảnh sơ đồ gốc độ phân giải cao gồm ERD/144 sơ đồ và minh chứng kiểm thử)*: [Thư mục Google Drive bàn giao](https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing)
 
 ![Hình 5.2. Giao diện Project Hub của nhóm Lục Vương trên Kairo](tai-nguyen/minh-chung/ui-project-hub.png)
 
 *Hình 5.2. Giao diện Project Hub của nhóm Lục Vương trên Kairo (góc nhìn tài khoản demo Commenter)*
 
-*Nguồn: Nhóm tự chụp từ bản triển khai trực tuyến `https://kairo-mail.tech`.*

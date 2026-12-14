@@ -234,8 +234,6 @@ Ví dụ: người dùng kéo một việc từ khay Unscheduled thả vào khun
 
 *Hình 3.1. Luồng xử lý một HTTP request qua các lớp (`POST /time-blocks`, `UC06.02`)*
 
-*Nguồn: Nhóm tự vẽ bằng PlantUML.*
-
 ## 3.5. Các quyết định kỹ thuật quan trọng
 
 **Bảng 3.3. Tổng hợp các quyết định kỹ thuật quan trọng**
@@ -259,8 +257,6 @@ Ví dụ: người dùng kéo một việc từ khay Unscheduled thả vào khun
 
 *Hình 3.2. Sơ đồ cơ chế Đồng bộ trực tiếp 3 tầng (Zero-Config Live Sync)*
 
-*Nguồn: Nhóm tự vẽ.*
-
 ## 3.6. Quá trình phát triển
 
 Quá trình phát triển hệ thống trải qua các mốc thực tế đã được ghi nhận trong lịch sử dự án:
@@ -278,16 +274,22 @@ Quá trình phát triển hệ thống trải qua các mốc thực tế đã đ
 
 *Lịch trình chi tiết theo từng tuần và phân công từng thành viên nhóm được trình bày ở Chương 5.*
 
-## 3.7. Nhật ký sử dụng AI (AI Development Log)
+## 3.7. Ứng dụng AI
 
-**Bảng 3.4. Tóm lược quá trình sử dụng công cụ AI hỗ trợ phát triển**
+Trong quá trình phát triển Kairo, nhóm trực tiếp đảm nhận các khâu phân tích nghiệp vụ, thiết kế cơ sở dữ liệu, xây dựng kiến trúc và cài đặt mã nguồn. Công cụ AI lập trình được nhóm sử dụng có chọn lọc như một trợ lý kỹ thuật nhằm hỗ trợ mở rộng ca kiểm thử, rà soát lỗi biên và đối chiếu chất lượng mã trước khi gộp nhánh, tuân thủ nguyên tắc **nhóm hiểu, tự xác minh và chịu trách nhiệm cuối cùng** đối với mọi dòng mã đưa vào hệ thống.
 
-| Nhiệm vụ | Công cụ AI | Đầu vào / Ngữ cảnh | Kết quả & Kiểm chứng |
-| --- | --- | --- | --- |
-| Thiết kế CSDL, chuẩn hóa đặc tả 16 phân hệ và đánh số tự động | Claude Code / Antigravity | Yêu cầu đồ án IS207, ghi chú khảo sát 5 sản phẩm, CSDL thực tế MySQL 8 | Lược đồ **39 bảng**, đặc tả **16 phân hệ** (75 UC, 115 BR), kiểm chứng nhất quán tự động qua `NghiepVuNumberingTest` |
-| Hiện thực hóa Audit Trail, phân quyền, Live Sync 3 tầng và các phân hệ lõi | Claude Code / Antigravity | Đặc tả 16 phân hệ, quy chuẩn MVC phân lớp Laravel 13 | Trait `Auditable`, `AuditService`, `SyncService`, 13 Policy, 47 Service; kiểm chứng bằng **889 test PHPUnit** và kiểm thử đối nghịch quyền |
-| Rà soát bảo mật Email DKIM, SSRF, MCP và chi phí | Claude Code / Antigravity | Tiêu chuẩn RFC 6376 (DKIM), RFC 5545, OWASP, tài liệu Passport/MCP | Xây `App\Support\MailAuth` (44 test `MailAuthTest`), chặn lộ dữ liệu Budget (`BudgetTest`), xác nhận 2 bước & đọc link an toàn MCP (`Mcp/*Test`) |
-| Kiểm thử giao diện, truy cập (a11y) và tối ưu hiệu năng chuyển tab | Claude Code / Antigravity + Playwright | Quy tắc kiểm thử trình duyệt và đối chiếu luồng thực tế Asana | **49 kịch bản Playwright E2E** (Desktop & Mobile) + kiểm tra tương phản axe WCAG A/AA (0 lỗi), tối ưu chuyển tab ấm còn 17,9–25,8 ms |
-| Sinh sơ đồ kỹ thuật và đồng bộ báo cáo | Antigravity | Lược đồ CSDL 39 bảng, đặc tả 16 phân hệ, kết quả kiểm thử thật | Sinh sơ đồ ERD Crow's Foot 39 bảng, sơ đồ kiến trúc/luồng/điều hướng/triển khai/bảo mật/CI-CD/Git và đối soát chéo báo cáo |
+Để tránh tình trạng phụ thuộc vào đầu ra chưa được kiểm chứng của AI, nhóm áp dụng quy trình làm việc theo hướng **kiểm chứng trước (*verification-first*)** — tham khảo tư duy tổ chức kỹ năng và luồng kiểm soát chất lượng cho trợ lý lập trình từ bộ quy trình mã nguồn mở `pstack` (do kỹ sư Lauren Tan xây dựng). Cụ thể, thay vì chấp nhận ngay đoạn mã hay gợi ý từ AI, mỗi lần sử dụng hỗ trợ đều đi qua hai lớp kiểm soát:
 
-*Nhật ký sử dụng AI chi tiết và các minh chứng kèm theo được tổng hợp trong thư mục Google Drive bàn giao của nhóm tại `https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing`.*
+1. **Tự kiểm chứng bằng công cụ thực tế:** Yêu cầu AI tự chạy lại các công cụ kiểm định của dự án (PHPUnit trên CSDL MySQL thử nghiệm, phân tích tĩnh Larastan, kiểm tra định dạng Pint, kiểm thử giao diện Playwright) và tự rà soát phạm vi ảnh hưởng cũng như các lỗ hổng tiềm ẩn; chỉ những kết quả được chứng minh bằng thực thi thật mới được giữ lại.
+2. **Thành viên nhóm kiểm tra chéo (*double-check*):** Trước khi gộp vào nhánh chính, thành viên phụ trách trực tiếp đọc lại `git diff`, đối chiếu với đặc tả nghiệp vụ và tự thao tác kiểm chứng trên trình duyệt; các đề xuất dư thừa hạ tầng hoặc không phù hợp với bài toán đều bị lược bỏ hoặc viết lại.
+
+Bảng 3.4 tóm tắt một số hạng mục tiêu biểu mà nhóm áp dụng AI hỗ trợ trong quá trình hoàn thiện và kiểm định sản phẩm:
+
+**Bảng 3.4. Một số hạng mục tiêu biểu ứng dụng AI hỗ trợ kiểm thử và rà soát**
+
+| Nhiệm vụ | Đầu vào / Ngữ cảnh | Gợi ý của AI | Quyết định của nhóm | Kiểm tra / Xác minh |
+| --- | --- | --- | --- | --- |
+| Mở rộng ca kiểm thử biên và bảo mật | Quy tắc nghiệp vụ phân quyền, tải tệp và xác thực Email-to-Task | Đề xuất thêm các kịch bản biên (IDOR, giả mạo header DKIM, MIME đổi đuôi, vượt giới hạn 24h/ngày) | Chọn lọc các tình huống sát luồng thực tế, lược bỏ ca trùng lặp và tự bổ sung vào bộ kiểm thử | Chạy thực tế trên MySQL qua PHPUnit (`MailAuthTest`, `BudgetTest`, `RouteAccessTest`) |
+| Hỗ trợ kịch bản kiểm thử E2E & truy cập | Các luồng chính trên Desktop và Mobile cùng chuẩn WCAG A/AA | Gợi ý khung kịch bản Playwright và kiểm tra tương phản màu với `@axe-core/playwright` | Chỉ giữ luồng nghiệp vụ trọng yếu, tự tinh chỉnh bộ chọn DOM và kiểm tra lại độ tương phản nền tối | Chạy bộ Playwright `smoke` / `mobile` và tự kiểm tra trực tiếp trên trình duyệt |
+| Rà soát mã nguồn và nút thắt hiệu năng | Mã nguồn tầng Service/Alpine và cấu hình triển khai VPS hạn chế tài nguyên | Gợi ý một số hướng cải thiện phản hồi khi chuyển tab và cảnh báo nguy cơ thiếu `no-store` ở cache JSON | Từ chối các phương án đòi hỏi dựng thêm hạ tầng ngoài (WebSocket/Redis); chỉ áp dụng tối ưu cục bộ gọn nhẹ | Đo thời gian chuyển tab thực tế, kiểm tra `NoStoreHtmlTest`, Larastan mức 5 và Pint |
+| Hỗ trợ rà soát tính nhất quán tài liệu | Đặc tả phân hệ, sơ đồ và bản thảo các chương báo cáo | Hỗ trợ đối chiếu số liệu, mã tham chiếu và kiểm tra lỗi hiển thị bảng/định dạng khi xuất Word | Tự rà soát toàn bộ nội dung chuyên môn và chỉnh sửa trực tiếp từng chương theo yêu cầu đề bài | Chạy `NghiepVuNumberingTest` và kiểm tra trực quan bản PDF xuất từ Word |

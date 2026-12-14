@@ -22,7 +22,7 @@ Engineered with PHP 8.4, Laravel 13, and MySQL 8 under a layered MVC, Service, a
 
 - **TÊN ĐỀ TÀI:** Website quản lý công việc và dự án Kairo
 - **TÊN ĐỀ TÀI (TIẾNG ANH):** Kairo Task & Project Management Website
-- **Giảng viên hướng dẫn:** Tạ Việt Phương
+- **Giảng viên hướng dẫn:** ThS. Tạ Việt Phương
 - **Thời gian thực hiện:** `05/10/2026` – `18/12/2026` (Báo cáo cuối kỳ: `07/12/2026`; hạn nộp sản phẩm: `18/12/2026`)
 - **Nhóm thực hiện:** Nhóm Lục Vương (Lớp `IS207.R11`)
   - Phan Ngọc Đức Huy (MSSV: 24520695)
@@ -49,7 +49,7 @@ PHP 8.4, Laravel 13 (MVC + Service/Policy), Laravel Breeze, Laravel Passport (OA
    - *Phạm vi kỹ thuật và triển khai:* PHP 8.4 / Laravel 13 + MySQL 8, giao diện responsive Light/Dark, triển khai trực tuyến tại `https://kairo-mail.tech`.
 4. **Đối tượng sử dụng:** Cá nhân cần quản lý công việc và lập lịch theo khung giờ (người đi làm, sinh viên), các nhóm dự án nhỏ đến vừa (nhóm công việc, nhóm đồ án) và quản trị viên hệ thống.
 5. **Phương pháp thực hiện:** Làm việc nhóm theo nhánh Git và Project Hub trên Kairo; phân tích thiết kế theo chuẩn UML (Use Case, ERD Crow's Foot, C4, Sequence, Activity, State Machine); phát triển phân lớp MVC + Service/Policy; kiểm định tự động nhiều tầng (PHPUnit, Playwright E2E + axe, Larastan, Pint, CI).
-6. **Kết quả mong đợi:** Ứng dụng Web chạy ổn định tại `https://kairo-mail.tech`, đạt đầy đủ yêu cầu chức năng, bảo mật và kiểm thử tự động; nộp Báo cáo Word/PDF và Slide trên Courses, kèm kho Google Drive tổng hợp mã nguồn, SQL dump, video demo, sơ đồ gốc độ phân giải cao và minh chứng kiểm thử tại `https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing`, `README.md` và Project Hub.
+6. **Kết quả mong đợi:** Ứng dụng Web chạy ổn định tại `https://kairo-mail.tech`, đạt đầy đủ yêu cầu chức năng, bảo mật và kiểm thử tự động; nộp Báo cáo Word/PDF và Slide trên Courses, kèm kho Google Drive tổng hợp mã nguồn, SQL dump, video demo, sơ đồ gốc độ phân giải cao và minh chứng kiểm thử tại [Thư mục Google Drive bàn giao](https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing), `README.md` và Project Hub.
 
 ## Kế hoạch làm việc
 

@@ -12,8 +12,6 @@ Hệ thống kết hợp nhiều tầng kiểm thử tự động tích hợp s�
 
 *Hình 4.1. Sơ đồ quy trình kiểm thử và CI/CD*
 
-*Nguồn: Nhóm tự vẽ.*
-
 **Bảng 4.1. Phạm vi, công cụ và kết quả kiểm thử tự động (xác minh ngày 2026-12-14)**
 
 | Loại kiểm thử | Phạm vi | Công cụ / Phương pháp | Số lượng & Kết quả xác minh |
@@ -33,45 +31,45 @@ Hệ thống kết hợp nhiều tầng kiểm thử tự động tích hợp s�
 | TC01 | Tự đăng ký, đăng nhập 2 bước, chống dò & khóa tài khoản (UC01.01–UC01.02, UC16.01) | Khách tự đăng ký qua `/register`; đăng nhập sai quá 5 lần; quản trị viên khóa tài khoản đang có phiên mở | Đăng ký khởi tạo đủ section/view/giờ làm mặc định trong 1 giao dịch; quá 5 lần sai chặn theo throttle; khóa tài khoản xóa phiên và đẩy đăng xuất ngay | `tests/Feature/Auth/*`, `tests/Feature/Admin/AdminUsersTest.php` | Đạt |
 | TC02 | Tạo việc, giao việc, việc con, lặp lại & phụ thuộc FS (UC02.01–UC02.06) | Editor tạo việc, giao cho Editor khác, nối phụ thuộc FS và đánh dấu hoàn thành việc lặp | Việc vào section đầu My tasks người nhận kèm dòng Inbox `assigned`; hoàn thành sinh kỳ kế tiếp giữ giờ và báo `unblocked` cho việc chờ | `tests/Feature/Tasks/AssignmentTest.php`, `RepeatTest.php`, `DependencyShiftTest.php`, `SubtaskParentTest.php` | Đạt |
 | TC03 | Collaborator & nhận thông báo ngữ cảnh (BR02.04) | Thành viên bình luận, thêm collaborator hoặc tự Join/Leave rồi đăng bình luận/đính tệp | Collaborator nhận Inbox/email gom bình luận, tệp, hoàn thành; rời dự án tự gỡ khỏi collaborator | `tests/Feature/Tasks/CollaboratorTest.php`, `InboxNotificationsTest.php` | Đạt |
-| TC04 | Quản lý tab view, 6 kiểu field, Field access & Export CSV (UC03.01–UC03.05) | Tạo field People, Number có định dạng tiền tệ; chỉnh view dự án và xuất CSV | View dự án giữ nháp cho tới Save view; CSV UTF-8 BOM thoát công thức `= + - @` và đúng cột/thứ tự | `tests/Feature/Organize/ViewTabTest.php`, `PeopleFieldTest.php`, `FieldAccessTest.php`, `CsvExportTest.php` | Đạt |
-| TC05 | Template gallery, Import CSV mở rộng & Undo import (UC04.01, UC04.09, UC04.10) | Lưu mẫu dự án kèm việc, tạo dự án với ngày bắt đầu mới; nhập CSV có Start date, Subtask of, field tùy chỉnh rồi bấm Undo import | Ngày tự dịch theo Work days; lỗi từng dòng hiển thị ở xem trước không ghi DB; Undo import xóa mềm cả lô | `tests/Feature/Projects/TemplateTasksTest.php`, `CsvImportMoreTest.php` | Đạt |
-| TC06 | Status update cộng tác & tab Workload (BR04.07, BR04.08, BR04.11) | Tạo bản nháp trạng thái, chia sẻ collaborator, thêm mục nổi bật, đăng bài; mở Workload | Nháp riêng tư tới khi đăng; đăng xong đổi nhãn dự án và báo Inbox; Workload tính sức chứa trừ ngày nghỉ/Out of office/nghỉ trưa | `tests/Feature/Projects/StatusDraftTest.php`, `StatusUpdateTest.php`, `WorkloadTest.php` | Đạt |
-| TC07 | Tài liệu, Page KaTeX & giải quyết xung đột phiên bản 409 (UC05.01, UC05.02) | Hai người cùng mở Page; người A lưu trước làm đổi `pages.version`, người B gửi lưu bản cũ | Yêu cầu của B bị từ chối 409 kèm bản mới nhất để xử lý, không âm thầm ghi đè nội dung của A | `tests/Feature/Documents/PageConflictTest.php`, `DocumentTest.php` | Đạt |
+| TC04 | Quản lý tab view, 6 kiểu field, Field access & Export CSV (UC04.01–UC04.06, UC13.12) | Tạo field People, Number có định dạng tiền tệ; chỉnh view dự án và xuất CSV | View dự án giữ nháp cho tới Save view; CSV UTF-8 BOM thoát công thức `= + - @` và đúng cột/thứ tự | `tests/Feature/Organize/ViewTabTest.php`, `PeopleFieldTest.php`, `FieldAccessTest.php`, `CsvExportTest.php` | Đạt |
+| TC05 | Template gallery, Import CSV mở rộng & Undo import (UC03.01, UC03.07, UC13.11) | Lưu mẫu dự án kèm việc, tạo dự án với ngày bắt đầu mới; nhập CSV có Start date, Subtask of, field tùy chỉnh rồi bấm Undo import | Ngày tự dịch theo Work days; lỗi từng dòng hiển thị ở xem trước không ghi DB; Undo import xóa mềm cả lô | `tests/Feature/Projects/TemplateTasksTest.php`, `CsvImportMoreTest.php` | Đạt |
+| TC06 | Status update cộng tác & tab Workload (BR03.06, BR03.07, BR05.02) | Tạo bản nháp trạng thái, chia sẻ collaborator, thêm mục nổi bật, đăng bài; mở Workload | Nháp riêng tư tới khi đăng; đăng xong đổi nhãn dự án và báo Inbox; Workload tính sức chứa trừ ngày nghỉ/Out of office/nghỉ trưa | `tests/Feature/Projects/StatusDraftTest.php`, `StatusUpdateTest.php`, `WorkloadTest.php` | Đạt |
+| TC07 | Tài liệu, Page KaTeX & giải quyết xung đột phiên bản 409 (UC10.01, UC10.02) | Hai người cùng mở Page; người A lưu trước làm đổi `pages.version`, người B gửi lưu bản cũ | Yêu cầu của B bị từ chối 409 kèm bản mới nhất để xử lý, không âm thầm ghi đè nội dung của A | `tests/Feature/Documents/PageConflictTest.php`, `DocumentTest.php` | Đạt |
 | TC08 | Lập kế hoạch Planner & Schedule, hoàn thành trả lại giờ (UC06.01–UC06.04) | Kéo việc đặt `planned_on`, tạo khối giờ trên Schedule, hoàn thành giữa chừng | Tạo khối tự xóa `planned_on`; hoàn thành xóa khối chưa chạy và cắt khối đang chạy làm tròn lên 15 phút; popup Your day chỉ hiện 1 lần/ngày | `tests/Feature/Planner/ScheduleTest.php`, `PlanningTest.php`, `DayReviewTest.php` | Đạt |
 | TC09 | Ghi giờ, đồng hồ bấm giờ, Budget & Timesheets tuần (UC07.01–UC07.04) | Chạy timer qua nửa đêm, ghi giờ, đặt Budget & đơn giá, nộp tuần Timesheet và duyệt Approve/Reject | Dừng timer tách ngày tự động; Actual đạt 80%/100% báo Inbox Chủ dự án; tuần In review khóa sửa giờ của người nộp | `tests/Feature/Time/TimerTest.php`, `BudgetTest.php`, `BudgetAlertTest.php`, `TimesheetApprovalTest.php` | Đạt |
-| TC10 | Cuộc họp AI & lên lịch họp Google Meet cho dự án (UC08.02–UC08.08) | Nhận đoạn WebM phân đoạn, chạy job `ProcessMeeting` với Gemini giả lập, duyệt gợi ý việc; Schedule meeting cho dự án | Biên bản tạo thành Page ẩn; Add gợi ý khóa dòng chống trùng; đồng bộ sửa/hủy từ Google Calendar | `tests/Feature/Meetings/MeetingRecordingTest.php`, `MeetingAiTest.php`, `MeetingSuggestionsTest.php`, `MeetingScheduleTest.php` | Đạt |
-| TC11 | Đồng bộ `.ics`, Google Calendar 2 chiều & link iCal (UC09.01–UC09.07) | Đồng bộ nguồn Task `.ics` và Google Calendar API, bật Show my due dates, truy cập `/ical/{user}/{token}.ics` | Nguồn Task tự tạo việc không trùng; Google push đối soát hạn theo Kairo; reset link iCal làm link cũ trả 404 ngay | `tests/Feature/Calendars/CalendarSourceTest.php`, `GoogleCalendarTest.php`, `GoogleCalendarPushTest.php`, `tests/Feature/Planner/PlanFeedTest.php` | Đạt |
-| TC12 | Nhận email thành việc qua Mailgun MIME & tự kiểm DKIM (UC09.08) | Gửi webhook `POST /webhooks/inbound-email/mime` với thư ký DKIM RSA-SHA256 hợp lệ tới `x@` và `x+p{id}@` | Xác thực đúng người gửi từ email chính/phụ, tạo việc đúng dự án, gán người ở `To` và collaborator ở `Cc`, chống trùng theo `(user_id, message_id)` | `tests/Unit/MailAuthTest.php`, `tests/Feature/Email/SharedAddressTest.php`, `InboundEmailTest.php` | Đạt |
-| TC13 | MCP OAuth 2.0, gọi tool theo lô, xác nhận 2 bước & Undo (UC10.01–UC10.07) | Kết nối OAuth Passport, gọi `create_tasks`, `update_project` thêm thành viên, `create_upload_link`, `undo` | Savepoint cô lập việc lỗi; `update_project` bắt buộc gửi lại kèm `confirm_token`; `undo` hoàn tác cả lô trong 10 phút | `tests/Feature/Mcp/McpOAuthTest.php`, `WriteTaskToolsTest.php`, `ProjectToolsTest.php`, `UploadToolTest.php`, `DeleteUndoToolsTest.php` | Đạt |
-| TC14 | Nhắc hạn 4 mốc, Your day, Audit Trail, Trash & Contribution (UC11.02–UC12.05) | Chạy `notifications:send` trong/ngoài Do not disturb; xóa mục rồi Undo hoặc Restore từ Trash; xuất Contribution | Mốc trước hạn lùi trước giờ im lặng; xóa ngoài `AuditService::batch` ném `LogicException`; Contribution giữ cựu thành viên | `tests/Feature/Notifications/DueRemindersTest.php`, `YourDayTest.php`, `tests/Feature/AuditTrailTest.php`, `DashboardAndContributionTest.php` | Đạt |
+| TC10 | Cuộc họp AI & lên lịch họp Google Meet cho dự án (UC11.02–UC11.08) | Nhận đoạn WebM phân đoạn, chạy job `ProcessMeeting` với Gemini giả lập, duyệt gợi ý việc; Schedule meeting cho dự án | Biên bản tạo thành Page ẩn; Add gợi ý khóa dòng chống trùng; đồng bộ sửa/hủy từ Google Calendar | `tests/Feature/Meetings/MeetingRecordingTest.php`, `MeetingAiTest.php`, `MeetingSuggestionsTest.php`, `MeetingScheduleTest.php` | Đạt |
+| TC11 | Đồng bộ `.ics`, Google Calendar 2 chiều & link iCal (UC13.01–UC13.07, UC13.09) | Đồng bộ nguồn Task `.ics` và Google Calendar API, bật Show my due dates, truy cập `/ical/{user}/{token}.ics` | Nguồn Task tự tạo việc không trùng; Google push đối soát hạn theo Kairo; reset link iCal làm link cũ trả 404 ngay | `tests/Feature/Calendars/CalendarSourceTest.php`, `GoogleCalendarTest.php`, `GoogleCalendarPushTest.php`, `tests/Feature/Planner/PlanFeedTest.php` | Đạt |
+| TC12 | Nhận email thành việc qua Mailgun MIME & tự kiểm DKIM (UC13.08) | Gửi webhook `POST /webhooks/inbound-email/mime` với thư ký DKIM RSA-SHA256 hợp lệ tới `x@` và `x+p{id}@` | Xác thực đúng người gửi từ email chính/phụ, tạo việc đúng dự án, gán người ở `To` và collaborator ở `Cc`, chống trùng theo `(user_id, message_id)` | `tests/Unit/MailAuthTest.php`, `tests/Feature/Email/SharedAddressTest.php`, `InboundEmailTest.php` | Đạt |
+| TC13 | MCP OAuth 2.0, gọi tool theo lô, xác nhận 2 bước & Undo (UC14.01–UC14.07) | Kết nối OAuth Passport, gọi `create_tasks`, `update_project` thêm thành viên, `create_upload_link`, `undo` | Savepoint cô lập việc lỗi; `update_project` bắt buộc gửi lại kèm `confirm_token`; `undo` hoàn tác cả lô trong 10 phút | `tests/Feature/Mcp/McpOAuthTest.php`, `WriteTaskToolsTest.php`, `ProjectToolsTest.php`, `UploadToolTest.php`, `DeleteUndoToolsTest.php` | Đạt |
+| TC14 | Nhắc hạn 4 mốc, Your day, Audit Trail, Trash & Contribution (UC12.01–UC12.03, UC15.01–UC15.04, UC08.02) | Chạy `notifications:send` trong/ngoài Do not disturb; xóa mục rồi Undo hoặc Restore từ Trash; xuất Contribution | Mốc trước hạn lùi trước giờ im lặng; xóa ngoài `AuditService::batch` ném `LogicException`; Contribution giữ cựu thành viên | `tests/Feature/Notifications/DueRemindersTest.php`, `YourDayTest.php`, `tests/Feature/AuditTrailTest.php`, `DashboardAndContributionTest.php` | Đạt |
 
 ### 4.1.3. Trường hợp biên
 
-**Bảng 4.3. Kiểm thử các trường hợp biên trọng yếu (đã chạy đạt trong PHPUnit 2026-12-03)**
+**Bảng 4.3. Kiểm thử các trường hợp biên trọng yếu (đã chạy đạt trong PHPUnit 2026-12-14)**
 
 | Mã | Tình huống biên | Kết quả mong đợi | Minh chứng tệp test |
 | --- | --- | --- | --- |
 | EC01 | Tạo/kéo giãn khối giờ kết thúc sau hạn chót của việc chưa quá hạn (BR06.04) | Máy chủ từ chối `422` kèm thông báo hạn; không lưu khối | `tests/Feature/Planner/ScheduleTest.php` |
 | EC02 | Nối phụ thuộc tạo vòng lặp gián tiếp A → B → C → A (BR02.11) | Máy chủ từ chối `422`, không ghi bảng `task_dependencies` | `tests/Feature/Tasks/TaskTest.php` |
-| EC03 | Hai webhook Mailgun cùng `Message-ID` gửi đồng thời hoặc phát lại `token` (BR09.10, NFR08) | Token phát lại trả `401`; trùng `Message-ID` bị khóa duy nhất chặn, hoàn tác giao dịch và trả `200`, chỉ tạo đúng 1 việc | `tests/Feature/Email/InboundEmailTest.php` |
-| EC04 | Giả mạo header kết quả DKIM của Mailgun, gửi `Bcc` tới `x@`, đổi nội dung/chủ đề sau khi ký, dùng `rsa-sha1` hoặc thẻ `l=` (BR09.11) | Toàn bộ 40+ biến thể tấn công bị `App\Support\MailAuth` từ chối, bỏ qua im lặng (không tạo việc) | `tests/Unit/MailAuthTest.php`, `tests/Feature/Email/SharedAddressTest.php` |
+| EC03 | Hai webhook Mailgun cùng `Message-ID` gửi đồng thời hoặc phát lại `token` (BR13.10, NFR08) | Token phát lại trả `401`; trùng `Message-ID` bị khóa duy nhất chặn, hoàn tác giao dịch và trả `200`, chỉ tạo đúng 1 việc | `tests/Feature/Email/InboundEmailTest.php` |
+| EC04 | Giả mạo header kết quả DKIM của Mailgun, gửi `Bcc` tới `x@`, đổi nội dung/chủ đề sau khi ký, dùng `rsa-sha1` hoặc thẻ `l=` (BR13.11) | Toàn bộ 40+ biến thể tấn công bị `App\Support\MailAuth` từ chối, bỏ qua im lặng (không tạo việc) | `tests/Unit/MailAuthTest.php`, `tests/Feature/Email/SharedAddressTest.php` |
 | EC05 | Tải link `.ics` trỏ vào địa chỉ nội bộ (`127.0.0.1`, `10.x`, `169.254.169.254`), chuyển hướng vòng hoặc vượt 5 MB (NFR04) | `IcsSyncService::fetch` chặn trước khi tải, giữ nguyên sự kiện cũ và chỉ ghi tên máy chủ vào `last_error` | `tests/Feature/Calendars/CalendarSourceTest.php` |
-| EC06 | Tải tệp chứa mã HTML/SVG/PHP đổi đuôi thành `.png` hoặc `.txt` (BR05.01) | Kiểm tra `finfo` phát hiện MIME cấm (`DocumentService::BLOCKED_MIME`), từ chối `422` | `tests/Feature/DocumentTest.php` |
+| EC06 | Tải tệp chứa mã HTML/SVG/PHP đổi đuôi thành `.png` hoặc `.txt` (BR10.01) | Kiểm tra `finfo` phát hiện MIME cấm (`DocumentService::BLOCKED_MIME`), từ chối `422` | `tests/Feature/DocumentTest.php` |
 | EC07 | Ghi giờ vượt quá tổng 24 giờ trong một ngày cộng dồn trên nhiều dự án, hoặc bấm Undo khôi phục giờ vào tuần đã nộp (BR07.01, BR07.05) | Từ chối `422` mà không tiết lộ giờ ở dự án khác; tuần đã khóa chặn cả sửa lẫn Undo | `tests/Feature/Time/TimeEntryTest.php`, `TimesheetTest.php` |
-| EC08 | Gửi lại đoạn ghi âm WebM trùng `part`/`seq` khi rớt mạng hoặc bỏ dở bản ghi quá 30 phút (BR08.05, BR08.07) | Máy chủ không nối trùng byte âm thanh, trả số đoạn mong đợi; `meetings:close-stale` tự chốt hoặc dọn | `tests/Feature/Meetings/MeetingRecordingTest.php` |
-| EC09 | Quản trị viên tự khóa chính mình hoặc khóa quản trị viên hoạt động cuối cùng (BR13.03); Chủ dự án tự rời khi chưa chuyển chủ (BR04.01) | Từ chối `422` trong giao dịch khóa dòng; bảo toàn tối thiểu 1 admin và 1 chủ dự án | `tests/Feature/Admin/AdminUsersTest.php`, `tests/Feature/Projects/MembershipTest.php` |
-| EC10 | Hoàn tác (`POST /undo/{batch}`) sau khi người khác đã chỉnh sửa hoặc bình luận lên mục trong lô (BR12.04, BR10.06) | Từ chối `409 Conflict` tránh ghi đè công sức của người khác | `tests/Feature/Tasks/UndoConflictTest.php`, `tests/Feature/Mcp/DeleteUndoToolsTest.php` |
+| EC08 | Gửi lại đoạn ghi âm WebM trùng `part`/`seq` khi rớt mạng hoặc bỏ dở bản ghi quá 30 phút (BR11.05, BR11.07) | Máy chủ không nối trùng byte âm thanh, trả số đoạn mong đợi; `meetings:close-stale` tự chốt hoặc dọn | `tests/Feature/Meetings/MeetingRecordingTest.php` |
+| EC09 | Quản trị viên tự khóa chính mình hoặc khóa quản trị viên hoạt động cuối cùng (BR16.01); Chủ dự án tự rời khi chưa chuyển chủ (BR03.01) | Từ chối `422` trong giao dịch khóa dòng; bảo toàn tối thiểu 1 admin và 1 chủ dự án | `tests/Feature/Admin/AdminUsersTest.php`, `tests/Feature/Projects/MembershipTest.php` |
+| EC10 | Hoàn tác (`POST /undo/{batch}`) sau khi người khác đã chỉnh sửa hoặc bình luận lên mục trong lô (BR15.04, BR14.06) | Từ chối `409 Conflict` tránh ghi đè công sức của người khác | `tests/Feature/Tasks/UndoConflictTest.php`, `tests/Feature/Mcp/DeleteUndoToolsTest.php` |
 
 ### 4.1.4. Kiểm thử phân quyền
 
-Tất cả các kiểm thử phân quyền dưới đây đều gọi thẳng HTTP endpoint/API bằng tài khoản không đủ quyền (không chỉ kiểm tra ẩn/hiện nút giao diện) và đều đã chạy đạt trong bộ PHPUnit ngày 2026-12-03.
+Tất cả các kiểm thử phân quyền dưới đây đều gọi thẳng HTTP endpoint/API bằng tài khoản không đủ quyền (không chỉ kiểm tra ẩn/hiện nút giao diện) và đều đã chạy đạt trong bộ PHPUnit ngày 2026-12-14.
 
 **Bảng 4.4. Kiểm thử phân quyền phía máy chủ**
 
 | Mã | Chức năng / Đường dẫn | Tài khoản thử | Kết quả mong đợi & Thực tế | Minh chứng tệp test |
 | --- | --- | --- | --- | --- |
 | AUTH01 | Toàn bộ route cần đăng nhập khi chưa xác thực | Khách chưa đăng nhập | Chuyển hướng `/login` hoặc `401` (JSON/MCP) | `tests/Feature/RouteAccessTest.php`, `tests/Feature/Mcp/McpOAuthTest.php` |
-| AUTH02 | Xem/sửa/xóa việc cá nhân hoặc dự án của người khác (IDOR) | Người dùng không phải thành viên dự án | Từ chối `403` (web) hoặc cùng thông báo `not found` (MCP, BR10.02) | `tests/Feature/Tasks/TaskTest.php`, `tests/Feature/Mcp/ReadTaskToolsTest.php` |
+| AUTH02 | Xem/sửa/xóa việc cá nhân hoặc dự án của người khác (IDOR) | Người dùng không phải thành viên dự án | Từ chối `403` (web) hoặc cùng thông báo `not found` (MCP, BR14.02) | `tests/Feature/Tasks/TaskTest.php`, `tests/Feature/Mcp/ReadTaskToolsTest.php` |
 | AUTH03 | Thành viên Chỉ xem (Viewer) sửa việc, kéo thẻ, bình luận hoặc ghi giờ | Vai trò `viewer` | Từ chối `403` ở mọi đường ghi | `tests/Feature/Projects/ProjectTest.php`, `CommentTest.php`, `Time/TimeEntryTest.php` |
 | AUTH04 | Thành viên Bình luận (Commenter) bình luận việc/trả lời message so với sửa việc/gửi message mới/đính tệp | Vai trò `commenter` | Cho phép bình luận & trả lời; từ chối `403`/`422` khi sửa việc, tạo message, đính tệp, nhận giao việc | `tests/Feature/Projects/CommenterTest.php` |
 | AUTH05 | Biên tập sửa field hoặc cột Assignee/Due date/Estimated time bị Chủ dự án khóa Field access | Vai trò `editor` không có trong `editor_ids` | Từ chối `403` ở cả sửa tay lẫn Import CSV | `tests/Feature/Organize/FieldAccessTest.php`, `Projects/CsvImportMoreTest.php` |
@@ -103,7 +101,7 @@ Các công cụ kiểm soát chất lượng mã nguồn được chạy trực 
 
 ### 4.1.7. Rà soát mã nguồn và kiểm thử có hỗ trợ AI
 
-Mỗi tính năng phát triển trên nhánh riêng (`feat/*`, `fix/*`) trước khi gộp vào `main` đều đi qua quy trình rà soát nhiều lớp: viết kiểm thử tự động song song mã nguồn, chạy rà soát chất lượng mã (`php-reviewer`), bổ sung rà soát bảo mật (`security-reviewer`) khi đụng xác thực, phân quyền, tải tệp, webhook email, chi phí hoặc MCP, và tự mở trình duyệt đối chiếu giao diện thực tế (Playwright + axe). Mọi đề xuất từ công cụ AI đều được xác minh lại bằng bộ test chạy thật trên MySQL và kiểm tra diff trước khi gộp.
+Mỗi tính năng phát triển trên nhánh riêng (`feat/*`, `fix/*`) trước khi gộp vào `main` đều đi qua quy trình rà soát nhiều lớp: viết kiểm thử tự động song song mã nguồn, chạy rà soát chất lượng mã và phân tích tĩnh, bổ sung rà soát bảo mật khi đụng xác thực, phân quyền, tải tệp, webhook email, chi phí hoặc MCP, và tự mở trình duyệt đối chiếu giao diện thực tế (Playwright + axe). Mọi gợi ý từ công cụ AI hỗ trợ đều phải qua bước tự kiểm chứng bằng bộ test chạy thật trên MySQL rồi được thành viên nhóm trực tiếp kiểm tra chéo trên diff trước khi gộp.
 
 ## 4.2. Lỗi quan trọng đã phát hiện và xử lý
 
@@ -127,8 +125,6 @@ Bảng dưới đây tổng hợp các lỗi thực tế đã phát hiện và k
 
 *Hình 4.2. Sơ đồ kiến trúc bảo mật và xác thực đa kênh*
 
-*Nguồn: Nhóm tự vẽ.*
-
 **Bảng 4.7. Tổng hợp biện pháp bảo mật theo nhóm kiểm soát**
 
 | Nhóm kiểm soát | Biện pháp áp dụng | Minh chứng (mã nguồn / kiểm thử) |
@@ -140,7 +136,7 @@ Bảng dưới đây tổng hợp các lỗi thực tế đã phát hiện và k
 | CSRF & Link công khai an toàn (`NFR03`, `NFR12`) | CSRF token bắt buộc cho mọi route ghi phiên web; route ngoài `web` bảo vệ bằng chữ ký/token riêng (`hash_equals` cho `/ical/{user}/{token}.ics`, token ký 1 lần 10 phút + throttle cho `/mcp-uploads/{token}`) | `routes/modules/planner.php`, `routes/modules/documents.php`, `tests/Feature/Planner/PlanFeedTest.php`, `Mcp/UploadToolTest.php` |
 | Thông tin bí mật (`NFR05`) | Không commit `.env`, `oauth-*.key`; mã hóa `encrypted` cast cho URL `.ics`, token Google OAuth, `calendar_token`; log và thông báo lỗi chỉ hiện tên máy chủ | `.gitignore`, `app/Models/CalendarSource.php`, `GoogleConnection.php`, `User.php`, `deploy/env.production.example` |
 | Xử lý lỗi an toàn (`NFR10`) | `APP_DEBUG=false` trên sản phẩm; ẩn chi tiết lỗi hệ thống với người dùng (kể cả lỗi Gemini); trang lỗi riêng 403, 404, 419, 500, 503 | `resources/views/errors/*`, `tests/Feature/ErrorPagesTest.php` |
-| Audit Trail (`BR12.01`–`BR13.04`) | Bảng `audit_logs` chỉ thêm (chặn update/delete ở model), bắt buộc xóa trong `AuditService::batch()`, quản trị viên chỉ đọc siêu dữ liệu | `app/Services/AuditService.php`, `app/Models/Concerns/Auditable.php`, `tests/Feature/AuditTrailTest.php`, `AuditAdversarialTest.php`, `Admin/AdminAuditLogTest.php` |
+| Audit Trail (`BR15.01`–`BR16.02`) | Bảng `audit_logs` chỉ thêm (chặn update/delete ở model), bắt buộc xóa trong `AuditService::batch()`, quản trị viên chỉ đọc siêu dữ liệu | `app/Services/AuditService.php`, `app/Models/Concerns/Auditable.php`, `tests/Feature/AuditTrailTest.php`, `AuditAdversarialTest.php`, `Admin/AdminAuditLogTest.php` |
 
 ### 4.3.1. Xác thực và phiên
 
@@ -172,7 +168,7 @@ Môi trường triển khai luôn đặt `APP_DEBUG=false`, cung cấp đủ 5 t
 
 ### 4.3.8. Audit log
 
-Bảng `audit_logs` được bảo vệ ở tầng Model (`AuditLog` chặn mọi thao tác `updating`/`deleting` trừ gộp sửa 5 phút nội bộ trong `AuditService`). Mọi thao tác xóa model có trait `Auditable` bắt buộc chạy trong `AuditService::batch()` (vi phạm sẽ ném `LogicException`), bảo đảm tính toàn vẹn cho cơ chế Undo theo lô, Trash 30 ngày, History, Activity và minh chứng Contribution. Trang `/admin/audit-logs` chỉ truy vấn cột siêu dữ liệu, tuyệt đối không đọc nội dung công việc hay giá trị cũ/mới (`BR13.04`).
+Bảng `audit_logs` được bảo vệ ở tầng Model (`AuditLog` chặn mọi thao tác `updating`/`deleting` trừ gộp sửa 5 phút nội bộ trong `AuditService`). Mọi thao tác xóa model có trait `Auditable` bắt buộc chạy trong `AuditService::batch()` (vi phạm sẽ ném `LogicException`), bảo đảm tính toàn vẹn cho cơ chế Undo theo lô, Trash 30 ngày, History, Activity và minh chứng Contribution. Trang `/admin/audit-logs` chỉ truy vấn cột siêu dữ liệu, tuyệt đối không đọc nội dung công việc hay giá trị cũ/mới (`BR16.02`).
 
 ## 4.4. Môi trường cài đặt và vận hành
 
@@ -220,8 +216,6 @@ Hệ thống đã được triển khai vận hành thực tế tại **`https:/
 
 *Hình 4.3. Sơ đồ triển khai hệ thống trên Azure VM (`kairo-mail.tech`)*
 
-*Nguồn: Nhóm tự vẽ.*
-
 ![Minh họa bản triển khai trực tuyến tại kairo-mail.tech](tai-nguyen/minh-chung/ui-online-prod.png)
 
 *Hình 4.4. Minh chứng hệ thống Kairo vận hành trực tuyến tại `https://kairo-mail.tech`*
@@ -236,4 +230,4 @@ Hệ thống đã được triển khai vận hành thực tế tại **`https:/
 
 - **Môi trường chính:** Bản vận hành trực tuyến tại `https://kairo-mail.tech`.
 - **Môi trường dự phòng cục bộ:** Chạy ngay trên máy trình bày bằng `composer run dev` (`http://127.0.0.1:8001`) kèm dữ liệu mẫu đã seed (`php artisan migrate:fresh --seed`).
-- **Kho Google Drive tổng hợp toàn bộ sản phẩm nộp kèm** *(vì trên Courses chỉ nộp Báo cáo Word và Slide; thư mục lưu trữ đầy đủ mã nguồn, tệp SQL dump, video demo dự phòng, ảnh sơ đồ gốc độ phân giải cao và minh chứng kiểm thử)*: `https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing`.
+- **Kho Google Drive tổng hợp toàn bộ sản phẩm nộp kèm** *(vì trên Courses chỉ nộp Báo cáo Word và Slide; thư mục lưu trữ đầy đủ mã nguồn, tệp SQL dump, video demo dự phòng, ảnh sơ đồ gốc độ phân giải cao và minh chứng kiểm thử)*: [Thư mục Google Drive bàn giao](https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing).
