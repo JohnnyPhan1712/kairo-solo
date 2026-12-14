@@ -16,12 +16,12 @@ def kien_truc():
     dev = c4("SPA", "container", "Giao diện web", "Blade, Tailwind CSS 4, Alpine.js", "FullCalendar, Tiptap, KaTeX", 34)
     sv = c4("W", "container", "Máy chủ web", "Nginx, PHP-FPM 8.4", "HTTPS Let's Encrypt", 30)
     sv += c4("L", "container", "Ứng dụng Laravel 13", "PHP", "Route, Middleware, Controller hoặc MCP, Policy, Service, Model", 34)
-    sv += c4("D", "db", "MySQL 8.0", "Cơ sở dữ liệu", "37 bảng nghiệp vụ, jobs, OAuth Passport", 26)
+    sv += c4("D", "db", "MySQL 8.0", "Cơ sở dữ liệu", "39 bảng nghiệp vụ, jobs, OAuth Passport", 26)
     sv += c4("F", "db", "Kho tệp đính kèm", "Ổ đĩa local riêng tư", "", 26)
     sv += c4("Q", "container", "Queue worker", "kairo-queue.service", "Xử lý job nền", 26)
     sv += c4("S", "container", "Scheduler", "cron, schedule:run, mysqldump", "Chạy định kỳ", 26)
     s = b + cluster("DEV", "Trình duyệt của người dùng", dev, "Desktop, Mobile") + cluster("SV", "Máy chủ ứng dụng", sv, "Ubuntu 24.04, Azure VM")
-    s += edge("B", "SPA", "Dùng") + edge("SPA", "W", "Gửi request", "HTTPS") + edge("MCPC", "W", "Gọi 42 tool", "OAuth 2.0, JSON-RPC")
+    s += edge("B", "SPA", "Dùng") + edge("SPA", "W", "Gửi request", "HTTPS") + edge("MCPC", "W", "Gọi 47 tool", "OAuth 2.0, JSON-RPC")
     s += edge("W", "L", "Chuyển request", "FastCGI")
     s += edge("L", "D", "Đọc, ghi", "SQL") + edge("L", "F", "Đọc, ghi tệp")
     s += edge("Q", "L", "Chạy job") + edge("S", "L", "Gọi lệnh định kỳ")
@@ -31,7 +31,7 @@ def kien_truc():
     s += edge("MG", "W", "Thư tới, tự kiểm DKIM", "POST webhook MIME")
     s += edge("L", "MG", "Gửi thư qua hàng đợi", "SMTP")
     s += edge("CAL", "W", "Lấy lịch kế hoạch", "GET /calendar/{token}.ics")
-    render(graph(s, extra="newrank=true;"), "chuong-2/kien-truc-tong-the")
+    render(graph(s, extra="newrank=true;"), "kien-truc/kien-truc-tong-the")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,47 @@
+@startuml
+
+hide empty description
+
+' Giữ khoảng cách rộng để text không bị đè (chuẩn IS201)
+skinparam nodesep 120
+skinparam ranksep 120
+
+skinparam state {
+  BackgroundColor White
+  BorderColor Black
+}
+
+' Căn chỉnh khung state cho bằng nhau (phẳng, không bọc khung lồng)
+state "     Chưa xếp     " as Chua_xep
+state " Có ngày kế hoạch " as Co_ngay
+state "    Có khối giờ    " as Co_khoi
+state "      Khối lỡ      " as Khoi_lo
+state "    Hoàn thành    " as Hoan_thanh
+state "     Thùng rác     " as Thung_rac
+
+[*] --> Chua_xep : [Thêm việc / Giao việc /\nNhập CSV / Email / Họp AI]
+[*] --> Co_khoi : [Bấm ô giờ trống\ntrên Schedule]
+
+Chua_xep --> Co_ngay : [Kéo vào Planner /\nchọn ngày]/Lưu planned_on
+Co_ngay -up-> Chua_xep : [Bỏ ngày kế hoạch]\n/Xóa planned_on
+
+Chua_xep --> Co_khoi : [Kéo vào Schedule]\n/Tạo khối giờ
+Co_ngay --> Co_khoi : [Kéo vào Schedule]\n/Tạo khối, xóa planned_on
+Co_khoi -up-> Chua_xep : [Xóa khối cuối cùng]\n/Gỡ khối giờ
+
+Co_khoi --> Khoi_lo : [Khối đã qua,\nviệc chưa xong]/Suy ra khối lỡ
+Khoi_lo -up-> Co_khoi : [Dời hoặc xếp khối mới]\n/Cập nhật khối
+Khoi_lo -up-> Co_ngay : [Kéo từ From previous days]\n/Đặt planned_on
+
+Chua_xep --> Hoan_thanh : [Đánh dấu xong]\n/Ghi completed_at
+Co_khoi --> Hoan_thanh : [Đánh dấu xong]\n/Cắt/xóa khối thừa, sinh kỳ lặp
+Hoan_thanh -up-> Chua_xep : [Mở lại việc]\n/Đặt lại todo
+
+Hoan_thanh --> Thung_rac : [Xóa việc]/Xóa mềm
+Khoi_lo --> Thung_rac : [Xóa việc]/Xóa mềm
+Thung_rac -up-> Chua_xep : [Khôi phục trong 30 ngày]\n/Gỡ xóa mềm
+
+Hoan_thanh --> [*]
+Thung_rac --> [*] : [Quá 30 ngày (trash:purge)]\n/Xóa hẳn
+
+@enduml

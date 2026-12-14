@@ -1,0 +1,134 @@
+@startuml
+mainframe sd Seq_UC01.01_DangKy
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+    skinparam noteBackgroundColor transparent
+    skinparam noteBorderColor transparent
+
+actor "Khách" as GUEST #White
+boundary "GUI_DangNhap" as UI_LOGIN #White
+boundary "Form_DangKy" as FRM #White
+control "AuthenticatedSessionController" as AUTH_CTRL #White
+control "RegisteredUserController" as REG_CTRL #White
+entity ": users" as DB_USER #White
+entity ": fields" as DB_FIELD #White
+entity ": views" as DB_VIEW #White
+entity ": working_hours" as DB_WH #White
+
+GUEST -> UI_LOGIN : Mở trang Log in, nhập email\nvà bấm Continue
+activate UI_LOGIN
+UI_LOGIN -> AUTH_CTRL : POST /login/check (email)\n[throttle 20 lần/phút]
+activate AUTH_CTRL
+AUTH_CTRL -> AUTH_CTRL : Kiểm tra config('app.registration')\n(BR01.01)
+deactivate AUTH_CTRL
+deactivate UI_LOGIN
+
+group alt Kiểm tra bật/tắt chức năng đăng ký (BR01.01)
+    note over of GUEST: [config('app.registration') == false (tắt đăng ký)]
+    autonumber stop
+    GUEST -[hidden]-> DB_WH
+    autonumber resume "<b>##."
+    activate AUTH_CTRL
+    AUTH_CTRL -->> UI_LOGIN : Trả 404 Not Found\n(tương tự GET/POST /register trả 404)
+    deactivate AUTH_CTRL
+    activate UI_LOGIN
+    UI_LOGIN -->> GUEST : Tạm tắt đăng ký công khai\n(REGISTRATION=false; mặc định bật)
+    deactivate UI_LOGIN
+else
+    note over of GUEST: [config('app.registration') == true (bật đăng ký)]
+    autonumber stop
+    GUEST -[hidden]-> DB_WH
+    autonumber resume "<b>##."
+    activate AUTH_CTRL
+    AUTH_CTRL -> DB_USER : Kiểm tra email đã tồn tại chưa
+    activate DB_USER
+    DB_USER -->> AUTH_CTRL : Trả kết quả tồn tại (exists)
+    deactivate DB_USER
+    deactivate AUTH_CTRL
+
+    group alt Kiểm tra trạng thái email
+        note over of GUEST: [Email đã có tài khoản (exists == true)]
+        autonumber stop
+        GUEST -[hidden]-> DB_WH
+        autonumber resume "<b>##."
+        activate AUTH_CTRL
+        AUTH_CTRL -->> UI_LOGIN : Trả JSON {exists: true}
+        deactivate AUTH_CTRL
+        activate UI_LOGIN
+        UI_LOGIN -->> GUEST : Chuyển sang bước nhập mật khẩu Log in
+        deactivate UI_LOGIN
+        ref over GUEST, DB_WH : Seq_UC01.02_DangNhapDangXuatDatLaiMatKhau (UC01.02): Đăng nhập
+    else
+        note over of GUEST: [Email chưa có tài khoản (exists == false)]
+        autonumber stop
+        GUEST -[hidden]-> DB_WH
+        autonumber resume "<b>##."
+        activate AUTH_CTRL
+        AUTH_CTRL -->> UI_LOGIN : Trả JSON {exists: false}
+        deactivate AUTH_CTRL
+        activate UI_LOGIN
+        UI_LOGIN -->> FRM : Chuyển sang GET /register kèm email\n(hoặc khách mở thẳng Sign up)
+        deactivate UI_LOGIN
+        activate FRM
+        FRM -> FRM : Tự đọc múi giờ trình duyệt (Intl)\nvào ô ẩn timezone (mặc định Asia/Ho_Chi_Minh)
+        FRM -->> GUEST : Hiển thị Form Sign up\n(nhập tên, mật khẩu một lần)
+        deactivate FRM
+
+        GUEST -> FRM : Nhập họ tên, mật khẩu\nvà bấm Sign up
+        activate FRM
+        FRM -> REG_CTRL : POST /register\n(name, email, password, timezone)
+        activate REG_CTRL
+        REG_CTRL -> REG_CTRL : Kiểm config('app.registration')\nvà validate dữ liệu (BR01.03)
+        REG_CTRL -> DB_USER : Kiểm email chưa dùng ở users\nvà user_emails (UserEmailService)
+        activate DB_USER
+        DB_USER -->> REG_CTRL : Kết quả kiểm tra duy nhất
+        deactivate DB_USER
+        deactivate REG_CTRL
+        deactivate FRM
+
+        group alt Kết quả kiểm tra dữ liệu đăng ký
+            note over of GUEST: [Email đã đăng ký hoặc thiếu trường / mật khẩu ngắn]
+            autonumber stop
+            GUEST -[hidden]-> DB_WH
+            autonumber resume "<b>##."
+            activate REG_CTRL
+            REG_CTRL -->> FRM : Trả lỗi theo trường hoặc thông báo\n"This email is already registered..."
+            deactivate REG_CTRL
+            activate FRM
+            FRM -->> GUEST : Hiển thị lỗi tại ô,\ngiữ lại dữ liệu trừ mật khẩu
+            deactivate FRM
+        else
+            note over of GUEST: [Dữ liệu hợp lệ]
+            autonumber stop
+            GUEST -[hidden]-> DB_WH
+            autonumber resume "<b>##."
+            activate REG_CTRL
+            REG_CTRL -> REG_CTRL : Gọi User::open() mở giao dịch DB\n(BR01.02: cùng thành hoặc cùng hỏng)
+            REG_CTRL -> DB_USER : Tạo tài khoản mới (mật khẩu băm hashed,\ninbox_token ngẫu nhiên, công tắc email bật)
+            activate DB_USER
+            DB_USER -->> REG_CTRL : Trả bản ghi User vừa tạo
+            deactivate DB_USER
+            REG_CTRL -> DB_FIELD : Hook User::created tạo field Section mặc định\n(Recently assigned, Do today, Do next week, Do later)
+            activate DB_FIELD
+            DB_FIELD -->> REG_CTRL : Xác nhận lưu field Section
+            deactivate DB_FIELD
+            REG_CTRL -> DB_VIEW : Tạo các tab mặc định My tasks\n(List mặc định, Board, Calendar, Dashboard, Docs, Meetings)
+            activate DB_VIEW
+            DB_VIEW -->> REG_CTRL : Xác nhận lưu các tab mặc định
+            deactivate DB_VIEW
+            REG_CTRL -> DB_WH : Tạo giờ làm việc mặc định\n(Thứ Hai–Thứ Sáu 08:00–17:00)
+            activate DB_WH
+            DB_WH -->> REG_CTRL : Xác nhận lưu giờ làm việc
+            deactivate DB_WH
+            REG_CTRL -> REG_CTRL : Commit giao dịch, gọi Auth::login(user)
+            REG_CTRL -->> FRM : Chuyển hướng tới intended URL (link mời)\nhoặc mặc định My tasks
+            deactivate REG_CTRL
+            activate FRM
+            FRM -->> GUEST : Mở trang My tasks (hoặc trang lời mời)
+            deactivate FRM
+        end
+    end
+end
+@enduml

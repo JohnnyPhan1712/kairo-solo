@@ -1,23 +1,13 @@
-// Render toàn bộ SVG của cả 2 hướng (crows-foot & chen-compact) ra PNG sắc nét 2x bằng Playwright
+// Render SVG Crow's Foot tổng thể (39 bảng) ra PNG sắc nét 2x bằng Playwright
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
-const BASE = path.join(ROOT, 'docs', 'bao-cao', 'tai-nguyen', 'chuong-2', 'erd');
+const BASE = path.join(ROOT, 'docs', 'bao-cao', 'tai-nguyen', 'erd');
 
 const TARGETS = [
-  { rel: 'crows-foot/kairo-erd-crows-foot', scale: 2.0 },
-  { rel: 'chen-compact/kairo-erd-chen-tong-quan', scale: 1.8 },
-  { rel: 'chen-compact/kairo-erd-chen-01-tai-khoan', scale: 2.0 },
-  { rel: 'chen-compact/kairo-erd-chen-02-du-an-tai-lieu', scale: 2.0 },
-  { rel: 'chen-compact/kairo-erd-chen-03-cong-viec-chi-phi', scale: 2.0 },
-  { rel: 'chen-compact/kairo-erd-chen-04-tich-hop-thong-bao', scale: 2.0 },
-  { rel: 'trinh-chieu-16x9/kairo-erd-trinh-chieu-00-tong-quan', scale: 2.0 },
-  { rel: 'trinh-chieu-16x9/kairo-erd-trinh-chieu-01-du-an-to-chuc', scale: 2.0 },
-  { rel: 'trinh-chieu-16x9/kairo-erd-trinh-chieu-02-cong-viec-chi-phi', scale: 2.0 },
-  { rel: 'trinh-chieu-16x9/kairo-erd-trinh-chieu-03-tai-lieu-trao-doi', scale: 2.0 },
-  { rel: 'trinh-chieu-16x9/kairo-erd-trinh-chieu-04-tich-hop-thong-bao', scale: 2.0 },
+  { rel: 'kairo-erd-crows-foot', scale: 2.0 },
 ];
 
 const browser = await chromium.launch();
