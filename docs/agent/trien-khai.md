@@ -96,12 +96,14 @@ Thư phát sinh trong request đi qua bảng `jobs`, chỉ vào hàng đợi khi
 [Unit]
 Description=Kairo queue worker
 After=network.target mysql.service
+StartLimitIntervalSec=0
 
 [Service]
 User=www-data
 WorkingDirectory=/var/www/kairo
 ExecStart=/usr/bin/php artisan queue:work --tries=3 --backoff=60 --max-time=3600
 Restart=always
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
