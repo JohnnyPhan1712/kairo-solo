@@ -123,7 +123,7 @@ def dieu_huong():
         out.append(f'<text x="{pad}" y="{root.th + pad + 30 + i * 16}" font-size="11" fill="#444">{esc(l)}</text>')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.0f}" height="{H:.0f}" viewBox="0 0 {W:.0f} {H:.0f}" '
            f'font-family="{FONT}, Arial, sans-serif"><rect width="100%" height="100%" fill="#fff"/>' + "".join(out) + "</svg>")
-    path = OUT / "chuong-2" / "so-do-dieu-huong.svg"
+    path = OUT / "kien-truc" / "so-do-dieu-huong.svg"
     path.write_text(svg, encoding="utf-8")
     r = subprocess.run(["node", str(ROOT / "tools" / "so-do" / "render_png.mjs"), str(path)], cwd=ROOT, capture_output=True)
     if r.returncode:

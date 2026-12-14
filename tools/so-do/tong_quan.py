@@ -31,7 +31,7 @@ def tong_quan():
     s += edge("SC", "GOUT", "Đồng bộ kế hoạch", "iCal, REST")
     s += edge("MT", "GEM", "Biên bản và gợi ý việc", "HTTPS")
     s += "  {rank=same; U; AI; ICS; MAIL; GIN;}\n  {rank=same; MT; IN;}\n  {rank=same; PL; GEM;}\n  {rank=same; SC; GOUT;}\n"
-    render(graph(s, rankdir="TB", extra="newrank=true; nodesep=0.5; ranksep=0.7;"), "chuong-1/tong-quan-he-thong")
+    render(graph(s, rankdir="TB", extra="newrank=true; nodesep=0.5; ranksep=0.7;"), "kien-truc/tong-quan-he-thong")
 
 
 if __name__ == "__main__":

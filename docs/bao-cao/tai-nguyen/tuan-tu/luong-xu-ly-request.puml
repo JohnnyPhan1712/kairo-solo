@@ -1,0 +1,58 @@
+@startuml
+' Hình 3.1: đường đi của POST /time-blocks qua các lớp Laravel (mục 3.4)
+mainframe sd Seq_POST_time_blocks
+autonumber "<b>##."
+skinparam sequenceMessageAlign center
+skinparam style strictuml
+
+actor "Người dùng" as ND #White
+boundary "Trình duyệt\n(planner.js, FullCalendar)" as UI #White
+control "Route + Middleware\n(auth, EnsureAccountActive,\nNoStoreHtml, CSRF)" as MW #White
+control "TimeBlockController" as CTRL #White
+control "TaskPolicy" as POL #White
+control "PlannerService" as SVC #White
+entity ": tasks" as DB_T #White
+entity ": time_blocks" as DB_B #White
+
+ND -> UI: Kéo việc từ khay Unscheduled thả vào 09:00–10:00
+activate UI
+UI -> MW: POST /time-blocks {task_id, start, end} + CSRF token
+activate MW
+MW -> CTRL: Đã đăng nhập, tài khoản hoạt động
+deactivate MW
+activate CTRL
+CTRL -> CTRL: $request->validate()
+CTRL -> POL: authorize('update', $task)
+activate POL
+POL -->> CTRL: Cho phép
+deactivate POL
+CTRL -> SVC: create(user, task, start, end)
+activate SVC
+SVC -> SVC: BR06.02: todo, không là mốc, mình phụ trách;\ncheckTimes: kết thúc sau bắt đầu, chưa qua, không sau hạn (BR06.04)
+SVC -> DB_B: Lưu khối giờ (Eloquent, truy vấn tham số hóa)
+activate DB_B
+DB_B -->> SVC: Khối mới
+deactivate DB_B
+SVC -> DB_T: Xóa planned_on của việc (BR06.01)
+activate DB_T
+DB_T -->> SVC: Xác nhận
+deactivate DB_T
+SVC -->> CTRL: Khối giờ
+deactivate SVC
+CTRL -> SVC: warnings(block): overlap (BR06.03), late (BR06.04)
+activate SVC
+SVC -->> CTRL: Danh sách cảnh báo
+deactivate SVC
+CTRL -->> UI: 201 JSON {khối, warnings}
+deactivate CTRL
+UI -> UI: Vẽ khối trên lưới, bỏ việc khỏi khay, hiện cảnh báo nếu có
+
+group alt Vi phạm quy tắc
+    autonumber stop
+    ND -[hidden]-> DB_B
+    autonumber resume "<b>##."
+    SVC -->> UI: 422 kèm lỗi theo trường (Policy từ chối: 403)
+    UI -> UI: Trả khối về chỗ cũ, hiện thông báo lỗi
+end
+deactivate UI
+@enduml

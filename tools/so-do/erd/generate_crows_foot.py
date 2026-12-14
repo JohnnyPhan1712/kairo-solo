@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Hướng 1: Sơ đồ ERD kiểu bảng Crow's Foot (Chân chim) rút gọn cho báo cáo A4 ngang.
-- Đủ 100% 38 bảng nghiệp vụ thực tế của Kairo (kairo_solo, cập nhật 2026-12-06 gồm page_versions).
+- Đủ 100% 39 bảng nghiệp vụ thực tế của Kairo (kairo_solo, cập nhật 2026-12-14 gồm page_versions và sync_stamps).
 - Chia 7 vùng phân hệ màu pastel rõ ràng theo TableGroup của docs/agent/erd.dbml.
 - Mỗi bảng hiển thị gọn: PK, tất cả cột FK (đối chiếu 100% quan hệ), 2-4 cột nghiệp vụ chính
   và ghi chú số cột cấu hình/timestamp ẩn bớt để vừa khít 1 trang A4 ngang.
@@ -24,10 +24,10 @@ from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT_DIR = ROOT / "docs" / "bao-cao" / "tai-nguyen" / "chuong-2" / "erd" / "crows-foot"
+OUT_DIR = ROOT / "docs" / "bao-cao" / "tai-nguyen" / "erd"
 
 # ======================================================================================
-# 1. 7 PHÂN HỆ & 38 BẢNG NGHIỆP VỤ KAIRO (RÚT GỌN CỘT CHUẨN BÁO CÁO)
+# 1. 7 PHÂN HỆ & 39 BẢNG NGHIỆP VỤ KAIRO (RÚT GỌN CỘT CHUẨN BÁO CÁO)
 # ======================================================================================
 
 ZONES = [
@@ -59,7 +59,7 @@ TABLES_SPEC: list[dict[str, Any]] = [
         ("id", "PK"), ("timesheet_reviewer_id", "FK"), ("name", ""), ("email", "UK"),
         ("role / is_locked", ""), ("timezone", ""), ("lunch_from / lunch_to", ""),
         ("inbox_token", "UK"),
-    ], "extra": 42},
+    ], "extra": 41},
 
     # --- 6. Lịch ngoài, Cuộc họp & Email ---
     {"name": "google_connections", "zone": "tich_hop", "x": 58, "y": 640, "w": 198, "cols": [
@@ -192,7 +192,7 @@ TABLES_SPEC: list[dict[str, Any]] = [
         ("id", "PK"), ("task_id", "FK"), ("user_id", "FK"), ("stage / due_at", ""),
         ("sent_at", ""),
     ], "extra": 0},
-    {"name": "inbox_notifications", "zone": "thong_bao", "x": 1912, "y": 1424, "w": 206, "cols": [
+    {"name": "inbox_notifications", "zone": "thong_bao", "x": 1912, "y": 1368, "w": 206, "cols": [
         ("id", "PK"), ("user_id / actor_id", "FK"), ("task_id", "FK"),
         ("type / data", ""), ("read_at / archived_at", ""),
     ], "extra": 3},
@@ -200,10 +200,13 @@ TABLES_SPEC: list[dict[str, Any]] = [
         ("id", "PK"), ("user_id / actor_id", "FK"), ("mentionable_type / id", ""),
         ("created_at", ""),
     ], "extra": 0},
-    {"name": "audit_logs", "zone": "thong_bao", "x": 2274, "y": 1410, "w": 226, "cols": [
+    {"name": "audit_logs", "zone": "thong_bao", "x": 2274, "y": 1368, "w": 226, "cols": [
         ("id", "PK"), ("user_id", "FK"), ("project_id", "FK"),
         ("action / batch_id", ""), ("auditable_type / id", ""), ("old_values / new_values", ""),
     ], "extra": 3},
+    {"name": "sync_stamps", "zone": "thong_bao", "x": 1912, "y": 1572, "w": 230, "cols": [
+        ("scope", "PK"), ("version", ""), ("updated_at", ""),
+    ], "extra": 0},
 ]
 
 # Quan hệ Crow's Foot: (src_table, dst_table, card_src, card_dst, tier, label)
@@ -571,8 +574,9 @@ def crows_foot_marker_svg(px: float, py: float, side: str, card: str, cls: str) 
 
 
 def render_crows_foot_svg(tables: dict[str, dict[str, Any]], edges: list[dict[str, Any]]) -> str:
+    vb_x, vb_y, vb_w, vb_h = 20, 86, CANVAS_W - 40, 1636
     out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" id="svg-cf" width="{CANVAS_W}" height="{CANVAS_H}" viewBox="0 0 {CANVAS_W} {CANVAS_H}" class="cf-svg">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" id="svg-cf" width="{vb_w}" height="{vb_h}" viewBox="{vb_x} {vb_y} {vb_w} {vb_h}" class="cf-svg">',
         "<defs>",
         "<style><![CDATA[",
         "  .cf-svg { background: #ffffff; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; }",
@@ -597,10 +601,7 @@ def render_crows_foot_svg(tables: dict[str, dict[str, Any]], edges: list[dict[st
         "  .legend-txt { font-size: 11.2px; fill: #334155; }",
         "]]></style>",
         "</defs>",
-        f'<rect x="0" y="0" width="{CANVAS_W}" height="{CANVAS_H}" fill="#ffffff"/>',
-        '<text x="36" y="42" class="cf-title">SƠ ĐỒ THỰC THỂ KẾT HỢP (ERD — CROW\'S FOOT) HỆ THỐNG KAIRO — 38 BẢNG NGHIỆP VỤ</text>',
-        '<text x="36" y="66" class="cf-sub">Bản rút gọn trực quan cho báo cáo A4 ngang · Đầy đủ 38 bảng CSDL kairo_solo (2026-12-06, gồm page_versions) · Nét liền: quan hệ lõi; nét đứt mảnh: tham chiếu phụ tới users</text>',
-        f'<line x1="36" y1="82" x2="{CANVAS_W - 36}" y2="82" stroke="#e2e8f0" stroke-width="1.2"/>',
+        f'<rect x="{vb_x}" y="{vb_y}" width="{vb_w}" height="{vb_h}" fill="#ffffff"/>',
     ]
 
     # --- Lớp 1: 7 Vùng phân hệ màu pastel ---
@@ -638,7 +639,7 @@ def render_crows_foot_svg(tables: dict[str, dict[str, Any]], edges: list[dict[st
             out.append("  </g>")
     out.append("</g>")
 
-    # --- Lớp 3: 38 Thẻ bảng ---
+    # --- Lớp 3: 39 Thẻ bảng ---
     out.append('<g class="cf-tables">')
     for t in tables.values():
         z = ZONE_MAP[t["zone"]]
@@ -687,35 +688,6 @@ def render_crows_foot_svg(tables: dict[str, dict[str, Any]], edges: list[dict[st
         out.append("  </g>")
     out.append("</g>")
 
-    # --- Lớp 4: Chú giải Crow's Foot ở đáy trang ---
-    ly = CANVAS_H - 86
-    out.append(f'<g class="legend" transform="translate(36, {ly})">')
-    out.append(f'  <rect x="0" y="0" width="{CANVAS_W - 72}" height="62" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>')
-    out.append('  <text x="16" y="24" class="legend-title">CHÚ GIẢI KÝ HIỆU CROW\'S FOOT</text>')
-    # Các ký hiệu mẫu
-    items = [
-        (240, "1", "Đúng một (1..1)"),
-        (430, "01", "Không hoặc một (0..1)"),
-        (660, "1n", "Một hoặc nhiều (1..n)"),
-        (890, "0n", "Không hoặc nhiều (0..n)"),
-    ]
-    for ix, code, desc in items:
-        out.append(f'  <line x1="{ix}" y1="22" x2="{ix + 34}" y2="22" class="edge-pri"/>')
-        out.append("  " + crows_foot_marker_svg(ix, 22, "E", code, "edge-pri"))
-        out.append(f'  <text x="{ix + 42}" y="26" class="legend-txt">{desc}</text>')
-
-    out.append('  <line x1="1150" y1="22" x2="1195" y2="22" class="edge-pri"/>')
-    out.append('  <text x="1204" y="26" class="legend-txt">Quan hệ nghiệp vụ lõi</text>')
-    out.append('  <line x1="1380" y1="22" x2="1425" y2="22" class="edge-sec"/>')
-    out.append('  <text x="1434" y="26" class="legend-txt">Tham chiếu phụ tới users (tác giả / người gửi / duyệt)</text>')
-
-    out.append(
-        '  <text x="16" y="48" class="legend-txt">'
-        'Ghi chú ràng buộc:  [XOR] fields, views, pages thuộc đúng 1 trong users | projects; comments gắn đúng 1 trong tasks | messages | pages   ·   '
-        '[Morph — không FK] attachments (task|page|project|user), mention_logs (task|page), audit_logs (mọi model)'
-        '</text>'
-    )
-    out.append("</g>")
     out.append("</svg>")
     return "\n".join(out)
 
@@ -795,8 +767,8 @@ def build_cf_drawio(tables: dict[str, dict[str, Any]], edges: list[dict[str, Any
 
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<mxfile host="app.diagrams.net" modified="2026-12-06T18:30:00.000Z" agent="Kairo CrowFoot Generator" version="24.7.0">\n'
-        '  <diagram id="crows-foot" name="ERD Kairo (Crow\'s Foot 38 bảng)">\n'
+        '<mxfile host="app.diagrams.net" modified="2026-12-14T00:00:00.000Z" agent="Kairo CrowFoot Generator" version="24.7.0">\n'
+        '  <diagram id="crows-foot" name="ERD Kairo (Crow\'s Foot 39 bảng)">\n'
         f'    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="{CANVAS_W}" pageHeight="{CANVAS_H}" math="0" shadow="0" background="#ffffff">\n'
         '      <root>\n'
         + "\n".join(cells)
@@ -814,7 +786,7 @@ def build_cf_html(svg_str: str) -> str:
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>ERD Kairo — Crow's Foot (38 bảng, chuẩn báo cáo A4)</title>
+<title>ERD Kairo — Crow's Foot (39 bảng, chuẩn báo cáo A4)</title>
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{ font-family: 'Segoe UI', system-ui, sans-serif; background: #e2e8f0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }}
@@ -834,7 +806,7 @@ def build_cf_html(svg_str: str) -> str:
 </head>
 <body>
   <div class="bar">
-    <div class="title">ERD Kairo · Crow's Foot (38 bảng — Gọn A4 ngang)</div>
+    <div class="title">ERD Kairo · Crow's Foot (39 bảng — Gọn A4 ngang)</div>
     <span style="font-size:12px;color:#64748b">Di chuột vào bảng để làm nổi bật mọi liên kết · Lăn chuột để zoom · Kéo để di chuyển</span>
     <div class="sp"></div>
     <input id="q" type="search" placeholder="Tìm tên bảng (vd: tasks)..." />
@@ -922,7 +894,7 @@ fit();
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     tables = compute_tables()
-    assert len(tables) == 38, f"Phải đủ 38 bảng, hiện có {len(tables)}"
+    assert len(tables) == 39, f"Phải đủ 39 bảng, hiện có {len(tables)}"
     # Kiểm tra 0 va chạm thẻ bảng
     tlist = list(tables.values())
     overlaps = 0
@@ -942,7 +914,6 @@ def main() -> None:
     svg_str = render_crows_foot_svg(tables, edges)
     (OUT_DIR / "kairo-erd-crows-foot.svg").write_text(svg_str, encoding="utf-8")
     (OUT_DIR / "kairo-erd-crows-foot.drawio").write_text(build_cf_drawio(tables, edges), encoding="utf-8")
-    (OUT_DIR / "kairo-erd-crows-foot.html").write_text(build_cf_html(svg_str), encoding="utf-8")
     print(f"[crows-foot] {CANVAS_W}x{CANVAS_H}px | Tables: {len(tables)} | Edges: {len(edges)} | Table overlaps: {overlaps}")
 
 

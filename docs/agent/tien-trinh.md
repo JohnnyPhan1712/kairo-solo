@@ -3,10 +3,9 @@
 > Cắt gọn 2026-12-13: mỗi mục chỉ còn trạng thái + con trỏ. Chi tiết xem `git log`, `git log -- docs/tien-trinh.md` (bản dài; đường dẫn cũ trước 2026-12-13), `docs/agent/nghiep-vu/`, `docs/agent/kien-truc-code.md`, `docs/agent/quyet-dinh.md`.
 
 ## Đang ở đâu
-- **Giai đoạn 6:** dùng thử, cải tiến theo yêu cầu người dùng gửi trong chat. Giai đoạn 1–5 xong. Báo cáo ngừng cập nhật từ 2026-11-25; tính năng mới không đưa vào báo cáo.
+- **Giai đoạn 6:** dùng thử, cải tiến theo yêu cầu người dùng gửi trong chat. Giai đoạn 1–5 xong. Đã hoàn thành 7/7 bước báo cáo Word/PDF (`docs/bao-cao/IS207.R11_LucVuong.docx` + `.pdf`, 357 trang, xong Task #326), Project Hub (`https://kairo-mail.tech/projects/21`), bộ slide (`docs/slide/IS207.R11_LucVuong_Kairo.pptx` + `.pdf`) và `README.md` trên nhánh `docs/hoan-thien-bao-cao-readme` (`docs/agent/ke-hoach/2026-12-14-hoan-thien-bao-cao-readme.md`).
 - **Số liệu kiểm mới nhất (2026-12-14, gộp `feat/my-tasks-project-progress`):** `php tools/danh-so.php --check` (`CHECK-OK`), `pint --test` (toàn repo), `phpstan` (222/222 file, 0 lỗi), `npm run build`, PHPUnit **889 passed (7.122 assertions)** (gồm `view-dashboard.check.mjs`), Playwright E2E `time` + `smoke` + `mobile` **49 passed / 0 failed** (0 lỗi axe WCAG A/AA, 375px không tràn ngang) + kiểm ảnh trực tiếp Desktop 1280×800 & Mobile 375×812 (Sáng/Tối/Hover). Cách chạy ở skill `kiem-kairo` (có mục kiểm CI sau push).
-- **Bản online** `https://kairo-mail.tech` (Azure Nhật Bản `52.246.177.3`, Mailgun; `docs/agent/trien-khai.md`). Deploy mới nhất `cfd9735` (2026-12-07; `feat/ux-mcp-polish`, `feat/page-editor-undo-polish`, `feat/my-tasks-project-progress` chưa deploy lên server online). Sao lưu CSDL: `/var/backups/kairo`, cron `mysqldump` 03:30 UTC.
-- **Mobile native (2026-12-06, đã deploy):** còn thử trên iPhone, Android thật. Kế hoạch `docs/agent/ke-hoach/2026-12-06-mobile-native-polish.md`.
+- **Bản online** `https://kairo-mail.tech` (Azure Nhật Bản `52.246.177.3`, Mailgun; `docs/agent/trien-khai.md`). Deploy mới nhất `295e4f6` (2026-12-14). Sao lưu CSDL: `/var/backups/kairo`, cron `mysqldump` 03:30 UTC. Các hạng mục kiểm chứng bản online (Email forwarding, Google APIs/Meet/Drive Picker, Mobile thật) đã hoàn tất (2026-12-15).
 - **Các nhánh ghi "chưa deploy" 2026-12-02…12-05** (Version History Page, rà soát pre-deploy, bulk/chuột phải, Documents bulk, góp ý 12-05, meeting filter/edit/cancel, schedule meeting, date pickers, lunch break, …): commit nằm trước `cfd9735` nên có lẽ đã lên bản online (chưa xác minh).
 - E2E: test đầu (`auth-task`) đôi khi chạm 30 s khi `php -S` vừa khởi động; chạy lại thì qua. `collaborator` thỉnh thoảng chập chờn.
 
@@ -29,16 +28,9 @@
 - 2026-11-28 Mọi nhánh tính năng cũ gộp `main` (`f5c5bf1`); Gantt và Calendar theo Asana, Gantt polish.
 
 ## Việc tiếp theo (đã duyệt, quy trình ở `docs/agent/ke-hoach/README.md`)
-1. **Email forwarding:** thử một thư thật tới `x@` trên bản online; báo nhóm địa chỉ dự án có mã ngừng nhận.
-2. **Google Classroom:** kiểm hạn, tên việc, link bài sau khi người dùng thêm lớp đầu tiên (`nghiep-vu/13-tich-hop.md`).
-3. **Meeting:** thử lại Meet thật chọn Tiếng Việt ở Transcripts (2026-11-26 chép sai thành tiếng Anh; họp tiếng Việt dùng Record now). Thử Schedule/Edit/Cancel meeting với Google thật một lần (test hiện giả lập API).
-4. **Cấu hình Google trên bản online (người dùng làm):** Calendar API + 3 scope (mục 15 `trien-khai.md`, cấp lại quyền ở Settings › Apps); Drive Picker: `GOOGLE_API_KEY`, `GOOGLE_APP_ID`, bật Drive/Picker API (mục 16). Picker thật chưa thử.
-5. **Sau deploy sửa link xác nhận email phụ:** bấm Resend link (thư cũ vẫn hỏng) (chưa xác minh đã làm).
-6. **Sản phẩm nộp chưa có:** slide, video demo, Project Hub, SQL dump, minh chứng kiểm thử (ảnh vào `docs/bao-cao/tai-nguyen/`).
-- Chưa thử: hai khách cùng vẽ tldraw trong iframe Kairo; so thanh Baseline Gantt với Asana (cần dự án Asana có việc từ hôm trước). Kế hoạch chi phí đầy đủ kiểu Asana gác ở `docs/agent/ke-hoach/2026-11-29-quan-ly-chi-phi-day-du.md`.
+1. **Chốt gói nộp đồ án IS207 (hạn 18/12/2026):** sắp xếp Google Drive bàn giao & cập nhật link thư mục con; gộp nhánh `docs/hoan-thien-bao-cao-readme` vào `main`; xem lại & chỉnh gọn [so-do-lop-loi.png](docs/bao-cao/tai-nguyen/kien-truc/so-do-lop-loi.png) trước khi chèn Chương 2; rà soát & sửa 53 sơ đồ Hoạt động + chèn thay 53 khung chừa chỗ trong Word/PDF; tạo tệp SQL dump; chèn link video demo thật vào Slide 17 sau khi nhóm quay xong.
 
 ## Để sau (chỉ làm khi người dùng tự báo, không xếp vào kế hoạch)
-- Draft with AI ở trang soạn Status update (2026-11-30).
 - Embed link trong editor (menu "/"); dự án đã có tab Embed.
 - Đăng nhập Google: người dùng tạo OAuth Client ID (redirect `/auth/google/callback`), agent cài `laravel/socialite`, gắn tài khoản theo email.
 - Schedule tự dàn theo estimate ("Plan my day", "Replan from now"); tra cách Super Productivity làm trước.
@@ -58,6 +50,8 @@
 - Trash: mục con có nơi chứa cũng trong Trash bị ẩn tới khi khôi phục nơi chứa.
 - `/mcp-uploads/{token}` không cần đăng nhập, nhận tới 110M trước khi kiểm chữ ký (Laravel giới hạn 30 lần/phút/IP); muốn chặt hơn thêm `limit_req` nginx.
 - Khi bật CSP chặn thật ở nginx phải giữ `frame-src` cho mọi nguồn Embed.
+- **[Nhắc cập nhật Slide 17 khi quay xong video demo]** Khi hoàn tất quay video demo các luồng chính và tải hết lên thư mục Google Drive bàn giao, mở lại script `tools/tao-slide/build-deck.mjs` (Slide 17 đang để sẵn ảnh giao diện thực tế, QR Drive và ghi chú video demo dự phòng) để gắn liên kết/thumbnail từng video và chạy lại bộ sinh slide + xuất PDF (`node tools/tao-slide/build-deck.mjs` rồi `powershell -ExecutionPolicy Bypass -File tools\tao-slide\verify-slide.ps1`).
+- **[Nhắc làm sau khi nộp xong toàn bộ đồ án]** Lỗi tương thích schema `field_values` của MCP Kairo (`app/Mcp/Tools/KairoTool.php` khai báo `$schema->object()` không định nghĩa khóa động/`additionalProperties`) với client MCP (Antigravity `call_mcp_tool`) khi gửi object có khóa là số (`"58"`, `"59"`) trên `create_tasks` / `update_tasks` → server báo `"This section, field or option no longer exists, or the value is not valid"` trong khi PHPUnit `TaskColumnsToolsTest` vẫn pass (phát hiện 2026-12-14; chủ động nhắc người dùng xử lý ngay sau khi nộp xong đồ án).
 
 ## Ghi chú vận hành
 - DB dev `kairo_solo`: Claude bị chặn `migrate:fresh`, nhờ người dùng chạy `php artisan migrate:fresh --seed`. Test dùng CSDL `kairo_solo_test` (theo `phpunit.xml`); chạy song song dùng `kairo_solo_test_w1`, `_w2`, `_w3`.
