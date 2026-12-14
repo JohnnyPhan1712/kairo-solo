@@ -1,0 +1,36 @@
+KAIRO — HƯỚNG DẪN XEM & THAO TÁC NHANH DÀNH CHO GIẢNG VIÊN
+Lớp IS207.R11 · Nhóm Lục Vương (6 thành viên)
+
+1. TRẢI NGHIỆM TRỰC TUYẾN & PROJECT HUB
+- Trang chủ hệ thống: https://kairo-mail.tech
+- Project Hub của nhóm: https://kairo-mail.tech/projects/21
+- Tài khoản xem & nhận xét Project Hub (quyền Commenter):
+  + Email:    gv.demo@kairo-mail.tech
+  + Mật khẩu: KairoDemo@2026
+- Muốn tự tạo dự án, xếp lịch khung giờ, bấm giờ hoặc nối AI (MCP):
+  + Đăng ký nhanh tài khoản mới tại: https://kairo-mail.tech/register
+
+2. TÀI KHOẢN MẪU KHI CHẠY LOCAL (php artisan migrate:fresh --seed)
+- Mật khẩu chung: password
+- Email theo vai trò: admin@kairo.test | owner@kairo.test | editor@kairo.test | viewer@kairo.test
+
+3. KHO GOOGLE DRIVE TỔNG HỢP SẢN PHẨM
+Link mở nhanh: https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing
+
+IS207_LucVuong/
+├── 01. Báo cáo/                     -> Báo cáo toàn văn (.docx & .pdf, 403 trang)
+├── 02. Slide thuyết trình/          -> Slide báo cáo (.pptx & .pdf, 20 trang)
+├── 03. Mã nguồn và Cơ sở dữ liệu/   -> SourceCode.zip (Laravel 13 + 938 test), Database.sql, README.md
+├── 04. Sơ đồ phân tích thiết kế/    -> Ảnh gốc nét cao tách rời (xem trực tiếp, không nén ZIP):
+│   ├── 01. Sơ đồ Use Case           (Tổng quát + 16 phân hệ)
+│   ├── 02. Sơ đồ Tuần tự            (Đủ 75/75 Use Case)
+│   ├── 03. Sơ đồ Hoạt động          (Đủ 75/75 Use Case chuẩn UML 2.5)
+│   ├── 04. Sơ đồ Cơ sở dữ liệu      (ERD vật lý 39 bảng)
+│   ├── 05. Sơ đồ Kiến trúc hệ thống (Tổng quan, C4, MVC, phân rã module, điều hướng)
+│   ├── 06. Sơ đồ Trạng thái
+│   ├── 07. Sơ đồ Luồng nghiệp vụ, Bảo mật và Vận hành (Live Sync, Azure, CI/CD, Git)
+│   └── 08. Ảnh minh chứng giao diện và kiểm thử
+└── 05. Video demo/                  -> Video quay thực tế các luồng nghiệp vụ chính
+
+4. GITHUB NHÓM
+- https://github.com/JohnnyPhan1712/task-management-website
