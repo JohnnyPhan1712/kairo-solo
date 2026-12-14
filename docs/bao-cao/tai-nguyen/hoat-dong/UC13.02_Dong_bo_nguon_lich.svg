@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1331" height="814" viewBox="0 0 1331 814">
+<defs>
+  <filter id="uml-shadow" x="-15%" y="-15%" width="140%" height="145%">
+    <feDropShadow dx="2.5" dy="3" stdDeviation="1.3" flood-color="#000000" flood-opacity="0.12"/>
+  </filter>
+  <marker id="uml-arrow" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="9.5" markerHeight="9.5" orient="auto-start-reverse">
+    <path d="M 1.5 1.8 L 10.5 6 L 1.5 10.2" fill="none" stroke="#333333" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1331" height="814" fill="#ffffff"/>
+<line x1="18.0" y1="18.0" x2="1313.0" y2="18.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="54.0" x2="1313.0" y2="54.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="18.0" x2="18.0" y2="796.0" stroke="#111111" stroke-width="1.6"/>
+<text x="145.5" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="145.5" dy="0.0">Bộ lập lịch / Người dùng</tspan></text>
+<line x1="273.0" y1="18.0" x2="273.0" y2="796.0" stroke="#111111" stroke-width="1.6"/>
+<text x="525.5" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="525.5" dy="0.0">Hệ thống Kairo</tspan></text>
+<line x1="778.0" y1="18.0" x2="778.0" y2="796.0" stroke="#111111" stroke-width="1.6"/>
+<text x="920.5" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="920.5" dy="0.0">Cơ sở dữ liệu</tspan></text>
+<line x1="1063.0" y1="18.0" x2="1063.0" y2="796.0" stroke="#111111" stroke-width="1.6"/>
+<text x="1188.0" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="1188.0" dy="0.0">Nguồn .ics / Google</tspan></text>
+<line x1="1313.0" y1="18.0" x2="1313.0" y2="796.0" stroke="#111111" stroke-width="1.6"/>
+<path d="M 145.5 96.0 L 145.5 138.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 155.5 150.0 L 804.1 150.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 909.1 174.0 L 909.1 199.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 909.1 241.0 L 909.1 245.1 Q 909.1 248.5 905.7 248.5 L 417.8 248.5 Q 414.4 248.5 414.4 251.9 L 414.4 256.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 519.4 280.0 L 1095.0 280.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 1188.0 304.0 L 1188.0 313.8 Q 1188.0 322.0 1179.8 322.0 L 423.4 322.0 Q 414.4 322.0 414.4 331.0 L 414.4 349.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 428.4 360.0 L 806.1 360.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 909.1 383.0 L 909.1 410.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 909.1 450.0 L 909.1 471.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 414.4 371.0 L 414.4 486.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 521.4 510.0 L 649.2 510.0 Q 658.2 510.0 658.2 519.0 L 658.2 527.0 Q 658.2 536.0 667.2 536.0 L 795.1 536.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 909.1 561.0 L 909.1 588.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 909.1 636.0 L 909.1 673.0 Q 909.1 682.0 900.1 682.0 L 522.4 682.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 414.4 706.0 L 414.4 738.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<circle cx="145.5" cy="86.0" r="10.0" fill="#111111"/>
+<polygon points="135.5,138.0 155.5,138.0 135.5,162.0 155.5,162.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" stroke-linejoin="round" filter="url(#uml-shadow)"/>
+<text x="145.5" y="167.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="145.5" dy="0.0">Mỗi 5 phút (hoặc</tspan><tspan x="145.5" dy="16.0">bấm Sync now)</tspan></text>
+<rect x="804.1" y="126.0" width="210.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="909.1" y="142.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="909.1" dy="0.0">Lấy nguồn tới lượt (isDue)</tspan><tspan x="909.1" dy="16.0">của tài khoản chưa bị khóa</tspan></text>
+<rect x="816.1" y="199.0" width="186.0" height="42.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="909.1" y="212.8" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="10.5" font-weight="400" fill="#444444">«datastore»</text>
+<text x="909.1" y="227.2" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">calendar_sources, users</text>
+<rect x="309.4" y="256.0" width="210.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="414.4" y="272.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="414.4" dy="0.0">Giải mã link .ics (chống SSRF)</tspan><tspan x="414.4" dy="16.0">hoặc gọi Google Calendar API</tspan></text>
+<rect x="1095.0" y="256.0" width="186.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="1188.0" y="272.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="1188.0" dy="0.0">Trả dữ liệu sự kiện</tspan><tspan x="1188.0" dy="16.0">trong [-7, +90] ngày</tspan></text>
+<polygon points="414.4,349.0 428.4,360.0 414.4,371.0 400.4,360.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="806.1" y="337.0" width="206.0" height="46.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="909.1" y="352.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="909.1" dy="0.0">Giữ nguyên sự kiện cũ &amp;</tspan><tspan x="909.1" dy="16.0">ghi last_error (NFR08)</tspan></text>
+<rect x="828.1" y="410.0" width="162.0" height="40.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="909.1" y="422.8" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="10.5" font-weight="400" fill="#444444">«datastore»</text>
+<text x="909.1" y="437.2" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">calendar_sources</text>
+<circle cx="909.1" cy="482.0" r="11.0" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<line x1="901.3" y1="474.2" x2="916.9" y2="489.8" stroke="#111111" stroke-width="1.4"/>
+<line x1="916.9" y1="474.2" x2="901.3" y2="489.8" stroke="#111111" stroke-width="1.4"/>
+<rect x="307.4" y="486.0" width="214.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="414.4" y="502.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="414.4" dy="0.0">Mở rộng luật lặp, bỏ EXDATE /</tspan><tspan x="414.4" dy="16.0">DECLINED &amp; áp bộ lọc tiêu đề</tspan></text>
+<rect x="795.1" y="511.0" width="228.0" height="50.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="909.1" y="528.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="909.1" dy="0.0">Giao dịch: upsert sự kiện,</tspan><tspan x="909.1" dy="16.0">tạo việc nguồn Task &amp; calendar_batch</tspan></text>
+<rect x="794.1" y="588.0" width="230.0" height="48.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="909.1" y="597.5" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="10.5" font-weight="400" fill="#444444">«datastore»</text>
+<text x="909.1" y="612.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">calendar_events, tasks,</text>
+<text x="909.1" y="626.5" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">inbox_notifications, calendar_sources</text>
+<rect x="306.4" y="658.0" width="216.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="414.4" y="674.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="414.4" dy="0.0">Ghi last_synced_at, xóa last_error</tspan><tspan x="414.4" dy="16.0">&amp; giữ nguyên cờ ẩn hidden_at</tspan></text>
+<circle cx="414.4" cy="750.0" r="12.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<circle cx="414.4" cy="750.0" r="7.4" fill="#111111"/>
+<text x="609.7" y="349.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="609.7" dy="0.0">[Tải / phân tích lỗi]</tspan></text>
+<text x="422.4" y="423.9" text-anchor="start" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="422.4" dy="0.0">[Thành công]</tspan></text>
+</svg>

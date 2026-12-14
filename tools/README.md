@@ -16,7 +16,7 @@ Antigravity dùng chung skill của `.claude/skills/` qua junction `.agents/skil
 |---|---|---|
 | ERD (`chuong-2/erd/`) | Python trong `so-do/erd/`, rồi `node tools/so-do/erd/render_png.mjs` ra PNG | `generate_chen_compact.py`, `generate_crows_foot.py`, `generate_slide_erd.py` (mỗi cái một kiểu, chạy `python tools/so-do/erd/<tên>.py`); `schema.py` là dữ liệu chung; PNG cần `npm ci` (dùng Playwright) |
 | Use case, tuần tự, luồng request | Viết tay `.puml` cạnh ảnh, dựng bằng PlantUML | `java -jar tools/plantuml.jar -tpng <tệp>.puml`; cần Java 11 trở lên (PATH máy này đang là Java 8); `plantuml.jar` 30 MB nằm ngoài git, tải từ trang PlantUML |
-| Hoạt động | Sửa tay `.drawio` trong draw.io, xuất PNG | không có script sinh |
+| Hoạt động | Python (`tools/so-do/hoat_dong_engine.py` + `tools/so-do/hoat_dong/`), rồi `render_png.mjs` xuất PNG 2× | `python tools/so-do/hoat_dong/ve_tat_ca.py` dựng & kiểm định hình học/UML trọn bộ **75/75 UC** chuẩn StarUML (`«datastore»`, Swimlane hở đáy) vào `docs/bao-cao/tai-nguyen/hoat-dong/` |
 | Tổng quan (Hình 1.1), kiến trúc, các lớp MVC, điều hướng, trạng thái việc | Python trong `so-do/`: C4 mức Context, Container, Component và UML state machine, đơn sắc trắng đen, qua Graphviz; site map tự bố cục (cây Home, Section, Subpage) | sửa script của sơ đồ đó trong `so-do/` rồi chạy lại; thay cho Mermaid cũ |
 
 ## Quy ước

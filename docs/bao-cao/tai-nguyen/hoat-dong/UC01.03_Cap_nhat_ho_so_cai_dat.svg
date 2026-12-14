@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1101" height="974" viewBox="0 0 1101 974">
+<defs>
+  <filter id="uml-shadow" x="-15%" y="-15%" width="140%" height="145%">
+    <feDropShadow dx="2.5" dy="3" stdDeviation="1.3" flood-color="#000000" flood-opacity="0.12"/>
+  </filter>
+  <marker id="uml-arrow" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="9.5" markerHeight="9.5" orient="auto-start-reverse">
+    <path d="M 1.5 1.8 L 10.5 6 L 1.5 10.2" fill="none" stroke="#333333" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1101" height="974" fill="#ffffff"/>
+<line x1="18.0" y1="18.0" x2="1083.0" y2="18.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="54.0" x2="1083.0" y2="54.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="18.0" x2="18.0" y2="956.0" stroke="#111111" stroke-width="1.6"/>
+<text x="148.0" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="148.0" dy="0.0">Người dùng</tspan></text>
+<line x1="278.0" y1="18.0" x2="278.0" y2="956.0" stroke="#111111" stroke-width="1.6"/>
+<text x="533.0" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="533.0" dy="0.0">Hệ thống Kairo</tspan></text>
+<line x1="788.0" y1="18.0" x2="788.0" y2="956.0" stroke="#111111" stroke-width="1.6"/>
+<text x="935.5" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="935.5" dy="0.0">Cơ sở dữ liệu</tspan></text>
+<line x1="1083.0" y1="18.0" x2="1083.0" y2="956.0" stroke="#111111" stroke-width="1.6"/>
+<path d="M 148.0 96.0 L 148.0 126.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 148.0 174.0 L 148.0 204.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 250.0 228.0 L 406.8 228.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 434.8 228.0 L 661.7 228.0 Q 670.7 228.0 670.7 237.0 L 670.7 278.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 670.7 326.0 L 670.7 353.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 239.0 L 420.8 366.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 414.0 L 420.8 459.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 434.8 470.0 L 585.7 470.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 670.7 492.0 L 670.7 519.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 481.0 L 420.8 579.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 434.8 590.0 L 580.7 590.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 670.7 613.0 L 670.7 661.0 Q 670.7 670.0 661.7 670.0 L 434.8 670.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 601.0 L 420.8 659.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 681.0 L 420.8 695.0 Q 420.8 704.0 429.8 704.0 L 816.7 704.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 923.7 728.0 L 923.7 750.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 825.7 774.0 L 683.2 774.0 Q 674.2 774.0 674.2 783.0 L 674.2 833.0 Q 674.2 842.0 665.2 842.0 L 522.8 842.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 318.8 842.0 L 240.0 842.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 148.0 865.0 L 148.0 898.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<circle cx="148.0" cy="86.0" r="10.0" fill="#111111"/>
+<rect x="51.0" y="126.0" width="194.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="148.0" y="142.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="148.0" dy="0.0">Mở hộp Settings hoặc</tspan><tspan x="148.0" dy="16.0">Set out of office ở avatar</tspan></text>
+<rect x="46.0" y="204.0" width="204.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="148.0" y="220.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="148.0" dy="0.0">Chỉnh mục: Profile, Account,</tspan><tspan x="148.0" dy="16.0">Display, Schedule, Navigation</tspan></text>
+<polygon points="420.8,217.0 434.8,228.0 420.8,239.0 406.8,228.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="573.7" y="278.0" width="194.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="670.7" y="294.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="670.7" dy="0.0">Lưu Theme (Light/Dark/System)</tspan><tspan x="670.7" dy="16.0">vào localStorage (kairo.theme)</tspan></text>
+<circle cx="670.7" cy="364.0" r="11.0" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<line x1="662.9" y1="356.2" x2="678.5" y2="371.8" stroke="#111111" stroke-width="1.4"/>
+<line x1="678.5" y1="356.2" x2="662.9" y2="371.8" stroke="#111111" stroke-width="1.4"/>
+<rect x="320.8" y="366.0" width="200.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="420.8" y="382.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="420.8" dy="0.0">Kiểm tra đầu vào:</tspan><tspan x="420.8" dy="16.0">MK cũ, bước 15p, ngày nghỉ</tspan></text>
+<polygon points="420.8,459.0 434.8,470.0 420.8,481.0 406.8,470.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="585.7" y="448.0" width="170.0" height="44.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="670.7" y="462.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="670.7" dy="0.0">Trả 422: báo lỗi trường,</tspan><tspan x="670.7" dy="16.0">không ghi thay đổi</tspan></text>
+<circle cx="670.7" cy="530.0" r="11.0" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<line x1="662.9" y1="522.2" x2="678.5" y2="537.8" stroke="#111111" stroke-width="1.4"/>
+<line x1="678.5" y1="522.2" x2="662.9" y2="537.8" stroke="#111111" stroke-width="1.4"/>
+<polygon points="420.8,579.0 434.8,590.0 420.8,601.0 406.8,590.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="580.7" y="567.0" width="180.0" height="46.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="670.7" y="582.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="670.7" dy="0.0">Đăng xuất các phiên khác</tspan><tspan x="670.7" dy="16.0">(Auth::logoutOtherDevices)</tspan></text>
+<polygon points="420.8,659.0 434.8,670.0 420.8,681.0 406.8,670.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="816.7" y="680.0" width="214.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="696.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="923.7" dy="0.0">Lưu hồ sơ, mật khẩu, giờ làm,</tspan><tspan x="923.7" dy="16.0">nghỉ trưa, Out of office</tspan></text>
+<rect x="825.7" y="750.0" width="196.0" height="48.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="759.5" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="10.5" font-weight="400" fill="#444444">«datastore»</text>
+<text x="923.7" y="774.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">users, working_hours,</text>
+<text x="923.7" y="788.5" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">away_ranges</text>
+<rect x="318.8" y="818.0" width="204.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="420.8" y="834.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="420.8" dy="0.0">Áp dụng ngay giao diện &amp;</tspan><tspan x="420.8" dy="16.0">giữ nguyên hộp Settings mở</tspan></text>
+<rect x="56.0" y="819.0" width="184.0" height="46.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="148.0" y="834.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="148.0" dy="0.0">Nhận toast xác nhận</tspan><tspan x="148.0" dy="16.0">và tiếp tục làm việc</tspan></text>
+<circle cx="148.0" cy="910.0" r="12.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<circle cx="148.0" cy="910.0" r="7.4" fill="#111111"/>
+<text x="548.0" y="217.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="548.0" dy="0.0">[Chỉ đổi Theme]</tspan></text>
+<text x="428.8" y="297.4" text-anchor="start" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="428.8" dy="0.0">[Cài đặt máy chủ]</tspan></text>
+<text x="507.2" y="459.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="507.2" dy="0.0">[Không hợp lệ]</tspan></text>
+<text x="428.8" y="526.1" text-anchor="start" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="428.8" dy="0.0">[Hợp lệ]</tspan></text>
+<text x="504.8" y="566.2" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="504.8" dy="0.0">[Đăng xuất</tspan><tspan x="504.8" dy="13.5">phiên khác]</tspan></text>
+<text x="428.8" y="627.1" text-anchor="start" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="428.8" dy="0.0">[Cài đặt khác]</tspan></text>
+</svg>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1101" height="890" viewBox="0 0 1101 890">
+<defs>
+  <filter id="uml-shadow" x="-15%" y="-15%" width="140%" height="145%">
+    <feDropShadow dx="2.5" dy="3" stdDeviation="1.3" flood-color="#000000" flood-opacity="0.12"/>
+  </filter>
+  <marker id="uml-arrow" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="9.5" markerHeight="9.5" orient="auto-start-reverse">
+    <path d="M 1.5 1.8 L 10.5 6 L 1.5 10.2" fill="none" stroke="#333333" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1101" height="890" fill="#ffffff"/>
+<line x1="18.0" y1="18.0" x2="1083.0" y2="18.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="54.0" x2="1083.0" y2="54.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="18.0" x2="18.0" y2="872.0" stroke="#111111" stroke-width="1.6"/>
+<text x="148.0" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="148.0" dy="0.0">Quản trị viên</tspan></text>
+<line x1="278.0" y1="18.0" x2="278.0" y2="872.0" stroke="#111111" stroke-width="1.6"/>
+<text x="533.0" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="533.0" dy="0.0">Hệ thống Kairo</tspan></text>
+<line x1="788.0" y1="18.0" x2="788.0" y2="872.0" stroke="#111111" stroke-width="1.6"/>
+<text x="935.5" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="935.5" dy="0.0">Cơ sở dữ liệu</tspan></text>
+<line x1="1083.0" y1="18.0" x2="1083.0" y2="872.0" stroke="#111111" stroke-width="1.6"/>
+<path d="M 148.0 96.0 L 148.0 125.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 256.0 150.0 L 312.8 150.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 175.0 L 420.8 223.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 434.8 234.0 L 569.7 234.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 670.7 258.0 L 670.7 285.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 245.0 L 420.8 343.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 434.8 354.0 L 813.7 354.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 923.7 378.0 L 923.7 402.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 1026.7 426.0 L 1055.0 426.0 Q 1064.0 426.0 1064.0 435.0 L 1064.0 749.0 Q 1064.0 758.0 1055.0 758.0 L 434.8 758.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 365.0 L 420.8 495.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 405.5 501.0 L 405.5 540.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 703.0 498.0 L 914.7 498.0 Q 923.7 498.0 923.7 507.0 L 923.7 540.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 923.7 588.0 L 923.7 615.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 405.5 588.0 L 405.5 691.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 923.7 657.0 L 923.7 685.0 Q 923.7 694.0 914.7 694.0 L 703.0 694.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 697.0 L 420.8 747.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 406.8 758.0 L 251.0 758.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 148.0 782.0 L 148.0 814.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<circle cx="148.0" cy="86.0" r="10.0" fill="#111111"/>
+<rect x="40.0" y="125.0" width="216.0" height="50.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="148.0" y="142.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="148.0" dy="0.0">Mở Admin console › Users: tìm/lọc</tspan><tspan x="148.0" dy="16.0">(25 dòng/trang) &amp; chọn Lock/Unlock</tspan></text>
+<rect x="312.8" y="125.0" width="216.0" height="50.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="420.8" y="142.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="420.8" dy="0.0">Kiểm middleware admin (role=admin)</tspan><tspan x="420.8" dy="16.0">&amp; lockForUpdate các admin mở</tspan></text>
+<polygon points="420.8,223.0 434.8,234.0 420.8,245.0 406.8,234.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="569.7" y="210.0" width="202.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="670.7" y="226.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="670.7" dy="0.0">Trả 403 / 422: không phải admin,</tspan><tspan x="670.7" dy="16.0">tự khóa mình / khóa admin cuối</tspan></text>
+<circle cx="670.7" cy="296.0" r="11.0" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<line x1="662.9" y1="288.2" x2="678.5" y2="303.8" stroke="#111111" stroke-width="1.4"/>
+<line x1="678.5" y1="288.2" x2="662.9" y2="303.8" stroke="#111111" stroke-width="1.4"/>
+<polygon points="420.8,343.0 434.8,354.0 420.8,365.0 406.8,354.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="813.7" y="330.0" width="220.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="346.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="923.7" dy="0.0">Cập nhật timesheet_reviewer_id</tspan><tspan x="923.7" dy="16.0">hoặc chuyển Chủ dự án (UC03.06)</tspan></text>
+<rect x="820.7" y="402.0" width="206.0" height="48.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="411.5" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="10.5" font-weight="400" fill="#444444">«datastore»</text>
+<text x="923.7" y="426.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">users, project_members,</text>
+<text x="923.7" y="440.5" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">audit_logs</text>
+<rect x="363.0" y="495.0" width="340.0" height="6.0" rx="1.5" ry="1.5" fill="#111111"/>
+<rect x="307.5" y="540.0" width="196.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="405.5" y="556.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="405.5" dy="0.0">Xóa toàn bộ sessions đang mở</tspan><tspan x="405.5" dy="16.0">(chặn web, MCP, cron, email)</tspan></text>
+<rect x="817.7" y="540.0" width="212.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="556.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="923.7" dy="0.0">Cập nhật users.is_locked &amp;</tspan><tspan x="923.7" dy="16.0">ghi nhật ký locked / unlocked</tspan></text>
+<rect x="823.7" y="615.0" width="200.0" height="42.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="628.8" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="10.5" font-weight="400" fill="#444444">«datastore»</text>
+<text x="923.7" y="643.2" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">users, sessions, audit_logs</text>
+<rect x="363.0" y="691.0" width="340.0" height="6.0" rx="1.5" ry="1.5" fill="#111111"/>
+<polygon points="420.8,747.0 434.8,758.0 420.8,769.0 406.8,758.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="45.0" y="734.0" width="206.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="148.0" y="750.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="148.0" dy="0.0">Hiện trạng thái Active / Locked</tspan><tspan x="148.0" dy="16.0">và toast xác nhận thao tác</tspan></text>
+<circle cx="148.0" cy="826.0" r="12.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<circle cx="148.0" cy="826.0" r="7.4" fill="#111111"/>
+<text x="499.6" y="223.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="499.6" dy="0.0">[Từ chối]</tspan></text>
+<text x="428.8" y="290.1" text-anchor="start" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="428.8" dy="0.0">[Hợp lệ]</tspan></text>
+<text x="616.7" y="343.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="616.7" dy="0.0">[Đổi Reviewer / Chủ]</tspan></text>
+<text x="428.8" y="423.5" text-anchor="start" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="428.8" dy="0.0">[Lock / Unlock]</tspan></text>
+</svg>

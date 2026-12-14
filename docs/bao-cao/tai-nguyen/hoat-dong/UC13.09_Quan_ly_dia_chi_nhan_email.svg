@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1101" height="706" viewBox="0 0 1101 706">
+<defs>
+  <filter id="uml-shadow" x="-15%" y="-15%" width="140%" height="145%">
+    <feDropShadow dx="2.5" dy="3" stdDeviation="1.3" flood-color="#000000" flood-opacity="0.12"/>
+  </filter>
+  <marker id="uml-arrow" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="9.5" markerHeight="9.5" orient="auto-start-reverse">
+    <path d="M 1.5 1.8 L 10.5 6 L 1.5 10.2" fill="none" stroke="#333333" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1101" height="706" fill="#ffffff"/>
+<line x1="18.0" y1="18.0" x2="1083.0" y2="18.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="54.0" x2="1083.0" y2="54.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="18.0" x2="18.0" y2="688.0" stroke="#111111" stroke-width="1.6"/>
+<text x="148.0" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="148.0" dy="0.0">Người dùng</tspan></text>
+<line x1="278.0" y1="18.0" x2="278.0" y2="688.0" stroke="#111111" stroke-width="1.6"/>
+<text x="533.0" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="533.0" dy="0.0">Hệ thống Kairo</tspan></text>
+<line x1="788.0" y1="18.0" x2="788.0" y2="688.0" stroke="#111111" stroke-width="1.6"/>
+<text x="935.5" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="935.5" dy="0.0">Cơ sở dữ liệu</tspan></text>
+<line x1="1083.0" y1="18.0" x2="1083.0" y2="688.0" stroke="#111111" stroke-width="1.6"/>
+<path d="M 148.0 96.0 L 148.0 126.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 255.0 150.0 L 816.7 150.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 923.7 174.0 L 923.7 199.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 923.7 241.0 L 923.7 271.0 Q 923.7 280.0 914.7 280.0 L 529.8 280.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 311.8 280.0 L 157.0 280.0 Q 148.0 280.0 148.0 289.0 L 148.0 333.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 255.0 358.0 L 406.8 358.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 369.0 L 420.8 415.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 461.0 L 420.8 563.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 434.8 358.0 L 914.7 358.0 Q 923.7 358.0 923.7 367.0 L 923.7 414.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 923.7 462.0 L 923.7 490.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 923.7 530.0 L 923.7 565.0 Q 923.7 574.0 914.7 574.0 L 434.8 574.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 406.8 574.0 L 251.0 574.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 148.0 598.0 L 148.0 630.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<circle cx="148.0" cy="86.0" r="10.0" fill="#111111"/>
+<rect x="41.0" y="126.0" width="214.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="148.0" y="142.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="148.0" dy="0.0">Mở Settings › Email forwarding</tspan><tspan x="148.0" dy="16.0">hoặc menu dự án › Add via email</tspan></text>
+<rect x="816.7" y="126.0" width="214.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="142.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="923.7" dy="0.0">Đọc inbox_token, email chính</tspan><tspan x="923.7" dy="16.0">và các email phụ đã xác minh</tspan></text>
+<rect x="834.7" y="199.0" width="178.0" height="42.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="212.8" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="10.5" font-weight="400" fill="#444444">«datastore»</text>
+<text x="923.7" y="227.2" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">users, user_emails</text>
+<rect x="311.8" y="256.0" width="218.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="420.8" y="272.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="420.8" dy="0.0">Hiện địa chỉ chung x@ / x+p{id}@</tspan><tspan x="420.8" dy="16.0">và địa chỉ có mã trong Advanced</tspan></text>
+<rect x="41.0" y="333.0" width="214.0" height="50.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="148.0" y="350.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="148.0" dy="0.0">Bấm Copy địa chỉ hoặc bấm</tspan><tspan x="148.0" dy="16.0">Generate a new address + xác nhận</tspan></text>
+<polygon points="420.8,347.0 434.8,358.0 420.8,369.0 406.8,358.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="323.8" y="415.0" width="194.0" height="46.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="420.8" y="430.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="420.8" dy="0.0">Chép địa chỉ vào clipboard</tspan><tspan x="420.8" dy="16.0">và hiện nhãn &#x27;Copied&#x27;</tspan></text>
+<rect x="816.7" y="414.0" width="214.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="430.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="923.7" dy="0.0">Sinh inbox_token 40 hex mới</tspan><tspan x="923.7" dy="16.0">(địa chỉ có mã cũ ngừng ngay)</tspan></text>
+<rect x="858.7" y="490.0" width="130.0" height="40.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="502.8" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="10.5" font-weight="400" fill="#444444">«datastore»</text>
+<text x="923.7" y="517.2" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">users</text>
+<polygon points="420.8,563.0 434.8,574.0 420.8,585.0 406.8,574.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="45.0" y="550.0" width="206.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="148.0" y="566.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="148.0" dy="0.0">Nhận địa chỉ nhận email mới</tspan><tspan x="148.0" dy="16.0">(địa chỉ chung x@ giữ nguyên)</tspan></text>
+<circle cx="148.0" cy="642.0" r="12.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<circle cx="148.0" cy="642.0" r="7.4" fill="#111111"/>
+<text x="428.8" y="389.7" text-anchor="start" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="428.8" dy="0.0">[Copy]</tspan></text>
+<text x="669.5" y="347.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="669.5" dy="0.0">[Tạo địa chỉ mới]</tspan></text>
+</svg>

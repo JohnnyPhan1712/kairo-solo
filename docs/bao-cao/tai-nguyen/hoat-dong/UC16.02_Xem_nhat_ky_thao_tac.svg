@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1101" height="600" viewBox="0 0 1101 600">
+<defs>
+  <filter id="uml-shadow" x="-15%" y="-15%" width="140%" height="145%">
+    <feDropShadow dx="2.5" dy="3" stdDeviation="1.3" flood-color="#000000" flood-opacity="0.12"/>
+  </filter>
+  <marker id="uml-arrow" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="9.5" markerHeight="9.5" orient="auto-start-reverse">
+    <path d="M 1.5 1.8 L 10.5 6 L 1.5 10.2" fill="none" stroke="#333333" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1101" height="600" fill="#ffffff"/>
+<line x1="18.0" y1="18.0" x2="1083.0" y2="18.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="54.0" x2="1083.0" y2="54.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="18.0" x2="18.0" y2="582.0" stroke="#111111" stroke-width="1.6"/>
+<text x="148.0" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="148.0" dy="0.0">Quản trị viên</tspan></text>
+<line x1="278.0" y1="18.0" x2="278.0" y2="582.0" stroke="#111111" stroke-width="1.6"/>
+<text x="533.0" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="533.0" dy="0.0">Hệ thống Kairo</tspan></text>
+<line x1="788.0" y1="18.0" x2="788.0" y2="582.0" stroke="#111111" stroke-width="1.6"/>
+<text x="935.5" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="935.5" dy="0.0">Cơ sở dữ liệu</tspan></text>
+<line x1="1083.0" y1="18.0" x2="1083.0" y2="582.0" stroke="#111111" stroke-width="1.6"/>
+<path d="M 148.0 96.0 L 148.0 125.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 256.0 150.0 L 317.8 150.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 174.0 L 420.8 221.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 434.8 232.0 L 571.7 232.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 670.7 255.0 L 670.7 281.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 420.8 243.0 L 420.8 317.0 Q 420.8 326.0 429.8 326.0 L 808.7 326.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 923.7 351.0 L 923.7 381.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 923.7 423.0 L 923.7 459.0 Q 923.7 468.0 914.7 468.0 L 527.8 468.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 313.8 468.0 L 251.0 468.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 148.0 492.0 L 148.0 524.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<circle cx="148.0" cy="86.0" r="10.0" fill="#111111"/>
+<rect x="40.0" y="125.0" width="216.0" height="50.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="148.0" y="142.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="148.0" dy="0.0">Mở Admin console › Audit log;</tspan><tspan x="148.0" dy="16.0">chọn bộ lọc User, Action, From–To</tspan></text>
+<rect x="317.8" y="126.0" width="206.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="420.8" y="142.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="420.8" dy="0.0">Kiểm quyền quản trị (admin)</tspan><tspan x="420.8" dy="16.0">&amp; kiểm định dạng bộ lọc ngày</tspan></text>
+<polygon points="420.8,221.0 434.8,232.0 420.8,243.0 406.8,232.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="571.7" y="209.0" width="198.0" height="46.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="670.7" y="224.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="670.7" dy="0.0">Trả 403 (không phải admin)</tspan><tspan x="670.7" dy="16.0">hoặc 422 (To &lt; From / ngày sai)</tspan></text>
+<circle cx="670.7" cy="292.0" r="11.0" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<line x1="662.9" y1="284.2" x2="678.5" y2="299.8" stroke="#111111" stroke-width="1.4"/>
+<line x1="678.5" y1="284.2" x2="662.9" y2="299.8" stroke="#111111" stroke-width="1.4"/>
+<rect x="808.7" y="301.0" width="230.0" height="50.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="318.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="923.7" dy="0.0">Chỉ SELECT cột siêu dữ liệu</tspan><tspan x="923.7" dy="16.0">(không đọc old/new_values — BR16.02)</tspan></text>
+<rect x="814.7" y="381.0" width="218.0" height="42.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="923.7" y="394.8" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="10.5" font-weight="400" fill="#444444">«datastore»</text>
+<text x="923.7" y="409.2" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">audit_logs (chỉ đọc siêu dữ liệu)</text>
+<rect x="313.8" y="444.0" width="214.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="420.8" y="460.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="420.8" dy="0.0">Phân trang 25 dòng/trang (mới</tspan><tspan x="420.8" dy="16.0">nhất trước), đổi giờ theo múi giờ</tspan></text>
+<rect x="45.0" y="444.0" width="206.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="148.0" y="460.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="148.0" dy="0.0">Xem bảng Audit log chỉ đọc</tspan><tspan x="148.0" dy="16.0">(không lộ nội dung công việc)</tspan></text>
+<circle cx="148.0" cy="536.0" r="12.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<circle cx="148.0" cy="536.0" r="7.4" fill="#111111"/>
+<text x="500.5" y="221.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="500.5" dy="0.0">[Lỗi]</tspan></text>
+<text x="428.8" y="280.4" text-anchor="start" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="428.8" dy="0.0">[Hợp lệ]</tspan></text>
+</svg>

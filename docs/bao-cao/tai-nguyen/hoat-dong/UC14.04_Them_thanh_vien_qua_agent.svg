@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1331" height="732" viewBox="0 0 1331 732">
+<defs>
+  <filter id="uml-shadow" x="-15%" y="-15%" width="140%" height="145%">
+    <feDropShadow dx="2.5" dy="3" stdDeviation="1.3" flood-color="#000000" flood-opacity="0.12"/>
+  </filter>
+  <marker id="uml-arrow" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="9.5" markerHeight="9.5" orient="auto-start-reverse">
+    <path d="M 1.5 1.8 L 10.5 6 L 1.5 10.2" fill="none" stroke="#333333" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1331" height="732" fill="#ffffff"/>
+<line x1="18.0" y1="18.0" x2="1313.0" y2="18.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="54.0" x2="1313.0" y2="54.0" stroke="#111111" stroke-width="1.6"/>
+<line x1="18.0" y1="18.0" x2="18.0" y2="714.0" stroke="#111111" stroke-width="1.6"/>
+<text x="145.5" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="145.5" dy="0.0">Chủ dự án / MCP</tspan></text>
+<line x1="273.0" y1="18.0" x2="273.0" y2="714.0" stroke="#111111" stroke-width="1.6"/>
+<text x="525.5" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="525.5" dy="0.0">Hệ thống Kairo</tspan></text>
+<line x1="778.0" y1="18.0" x2="778.0" y2="714.0" stroke="#111111" stroke-width="1.6"/>
+<text x="920.5" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="920.5" dy="0.0">Cơ sở dữ liệu</tspan></text>
+<line x1="1063.0" y1="18.0" x2="1063.0" y2="714.0" stroke="#111111" stroke-width="1.6"/>
+<text x="1188.0" y="36.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="14.0" font-weight="600" fill="#111111"><tspan x="1188.0" dy="0.0">Mailgun</tspan></text>
+<line x1="1313.0" y1="18.0" x2="1313.0" y2="714.0" stroke="#111111" stroke-width="1.6"/>
+<path d="M 145.5 96.0 L 145.5 126.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 248.5 150.0 L 309.4 150.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 414.4 174.0 L 414.4 200.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 414.4 232.0 L 414.4 238.8 Q 414.4 244.5 408.7 244.5 L 151.2 244.5 Q 145.5 244.5 145.5 250.2 L 145.5 257.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 252.5 282.0 L 307.4 282.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 414.4 307.0 L 414.4 353.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 428.4 364.0 L 564.9 364.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 661.9 387.0 L 661.9 413.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 414.4 375.0 L 414.4 449.0 Q 414.4 458.0 423.4 458.0 L 799.1 458.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 909.1 482.0 L 909.1 508.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 1019.1 458.0 L 1095.0 458.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 1188.0 481.0 L 1188.0 593.0 Q 1188.0 602.0 1179.0 602.0 L 247.5 602.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<path d="M 145.5 624.0 L 145.5 656.0" fill="none" stroke="#333333" stroke-width="1.25" marker-end="url(#uml-arrow)"/>
+<circle cx="145.5" cy="86.0" r="10.0" fill="#111111"/>
+<rect x="42.5" y="126.0" width="206.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="145.5" y="142.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="145.5" dy="0.0">Bước 1: Gọi update_project</tspan><tspan x="145.5" dy="16.0">(add_members / member_roles)</tspan></text>
+<rect x="309.4" y="126.0" width="210.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="414.4" y="142.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="414.4" dy="0.0">Kiểm Chủ dự án, không đổi gì;</tspan><tspan x="414.4" dy="16.0">sinh confirm_token (Cache 10p)</tspan></text>
+<rect x="312.4" y="200.0" width="204.0" height="32.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="414.4" y="216.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.8" font-weight="700" fill="#111111"><tspan x="414.4" dy="0.0">Bản xem trước + confirm_token</tspan></text>
+<rect x="38.5" y="257.0" width="214.0" height="50.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="145.5" y="274.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="145.5" dy="0.0">Người dùng duyệt bản xem trước;</tspan><tspan x="145.5" dy="16.0">Bước 2: gọi lại kèm confirm_token</tspan></text>
+<rect x="307.4" y="257.0" width="214.0" height="50.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="414.4" y="274.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="414.4" dy="0.0">Kiểm mã khớp băm tham số, dùng</tspan><tspan x="414.4" dy="16.0">1 lần &amp; hạn mức ≤ 30 người/ngày</tspan></text>
+<polygon points="414.4,353.0 428.4,364.0 414.4,375.0 400.4,364.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<rect x="564.9" y="341.0" width="194.0" height="46.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="661.9" y="356.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="661.9" dy="0.0">Từ chối: mã sai / hết hạn /</tspan><tspan x="661.9" dy="16.0">sai tham số / quá 30 người</tspan></text>
+<circle cx="661.9" cy="424.0" r="11.0" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<line x1="654.1" y1="416.2" x2="669.6" y2="431.8" stroke="#111111" stroke-width="1.4"/>
+<line x1="669.6" y1="416.2" x2="654.1" y2="431.8" stroke="#111111" stroke-width="1.4"/>
+<rect x="799.1" y="434.0" width="220.0" height="48.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="909.1" y="450.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="909.1" dy="0.0">Thêm thành viên / tạo lời mời 7d</tspan><tspan x="909.1" dy="16.0">/ đổi vai trò &amp; ghi nhật ký</tspan></text>
+<rect x="801.1" y="508.0" width="216.0" height="48.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="909.1" y="517.5" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="10.5" font-weight="400" fill="#444444">«datastore»</text>
+<text x="909.1" y="532.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">project_members,</text>
+<text x="909.1" y="546.5" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#111111">project_invitations, audit_logs</text>
+<polygon points="1095.0,435.0 1267.0,435.0 1281.0,458.0 1267.0,481.0 1095.0,481.0" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="1184.0" y="450.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.8" font-weight="700" fill="#111111"><tspan x="1184.0" dy="0.0">Gửi email &#x27;added&#x27;</tspan><tspan x="1184.0" dy="16.0">hoặc thư mời 7 ngày</tspan></text>
+<rect x="43.5" y="580.0" width="204.0" height="44.0" rx="11" ry="11" fill="#ffffff" stroke="#222222" stroke-width="1.3" filter="url(#uml-shadow)"/>
+<text x="145.5" y="602.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="12.0" font-weight="700" fill="#111111"><tspan x="145.5" dy="0.0">Nhận kết quả chi tiết + batch_id</tspan></text>
+<circle cx="145.5" cy="668.0" r="12.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<circle cx="145.5" cy="668.0" r="7.4" fill="#111111"/>
+<text x="493.9" y="353.0" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="493.9" dy="0.0">[Lỗi xác nhận]</tspan></text>
+<text x="422.4" y="412.4" text-anchor="start" dominant-baseline="central" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="11.3" font-weight="400" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"><tspan x="422.4" dy="0.0">[Hợp lệ]</tspan></text>
+</svg>

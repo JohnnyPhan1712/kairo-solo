@@ -33,12 +33,12 @@ Chương này trình bày khung quản lý dự án của nhóm **Lục Vương*
 
 | STT | Họ và tên | MSSV | GitHub | Vai trò / Phân công chính | Tỷ trọng | Hoàn thành |
 | :-: | --- | :-: | --- | --- | :-: | :-: |
-| 1 | Phan Ngọc Đức Huy | 24520695 | `JohnnyPhan1712` | Nhóm trưởng · Điều phối kiến trúc, tích hợp, CI/CD, triển khai online & báo cáo | **22%** | 100% |
+| 1 | Phan Ngọc Đức Huy | 24520695 | `JohnnyPhan1712` | Nhóm trưởng · Điều phối kiến trúc, tích hợp, CI/CD, triển khai online & báo cáo | **20%** | 100% |
 | 2 | Trần Minh Chiến | 24520219 | `tranminhchien206-dot` | Phân hệ Dự án, Thành viên, Tổ chức việc (View, Field, Gantt, Workload) & Trao đổi | **18%** | 100% |
 | 3 | Nguyễn Thế Anh | 24520117 | `harry-28-nguyen` | Phân hệ Tài liệu & Page, Cuộc họp AI, Thông báo & Tích hợp Email | **18%** | 100% |
 | 4 | Đỗ Hữu Phát | 24521290 | `huuphat070606` | Thiết kế CSDL 39 bảng, Model/Migration, khung giao diện dùng chung & lõi hệ thống | **15%** | 100% |
 | 5 | Dương Đăng Khang | 24520731 | `KhangdaVinci` | Phân hệ Lập kế hoạch (Planner, Schedule), Đồng bộ lịch ngoài & Thời gian/Chi phí | **15%** | 100% |
-| 6 | Lê Anh Quân | 24521430 | `LAQ2006` | Phân hệ Tài khoản, Công việc, Lịch sử/Audit Trail, Quản trị & Kiểm thử | **12%** | 100% |
+| 6 | Lê Anh Quân | 24521430 | `LAQ2006` | Phân hệ Tài khoản, Công việc, Lịch sử/Audit Trail, Quản trị & Kiểm thử | **14%** | 100% |
 
 ## 5.3. Danh sách công việc và các giai đoạn
 
@@ -88,12 +88,12 @@ Quy trình quản lý mã nguồn thực tế áp dụng trong quá trình phát
 
 | Thành viên | MSSV | GitHub | Phần đóng góp chính | Tỷ trọng |
 | --- | :-: | --- | --- | :-: |
-| Phan Ngọc Đức Huy | 24520695 | `JohnnyPhan1712` | Kiến trúc tổng thể, tích hợp, CI/CD, triển khai online & báo cáo | 22% |
+| Phan Ngọc Đức Huy | 24520695 | `JohnnyPhan1712` | Kiến trúc tổng thể, tích hợp, CI/CD, triển khai online & báo cáo | 20% |
 | Trần Minh Chiến | 24520219 | `tranminhchien206-dot` | Dự án, thành viên, View/Field, Gantt, Workload & Messages | 18% |
 | Nguyễn Thế Anh | 24520117 | `harry-28-nguyen` | Documents/Page editor, AI Meetings, Thông báo & Email-to-Task | 18% |
 | Đỗ Hữu Phát | 24521290 | `huuphat070606` | CSDL 39 bảng, Model/Migration, layout dùng chung & lõi | 15% |
 | Dương Đăng Khang | 24520731 | `KhangdaVinci` | Planner, Schedule 24h, lịch `.ics`/Google & Time/Budget/Timesheets | 15% |
-| Lê Anh Quân | 24521430 | `LAQ2006` | Tài khoản, Công việc, Audit Trail/Undo/Trash, Quản trị & Kiểm thử | 12% |
+| Lê Anh Quân | 24521430 | `LAQ2006` | Tài khoản, Công việc, Audit Trail/Undo/Trash, Quản trị & Kiểm thử | 14% |
 
 ## 5.6. Đánh giá tiến độ và thành viên
 

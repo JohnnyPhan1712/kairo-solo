@@ -345,7 +345,7 @@ Toàn bộ **115 quy tắc nghiệp vụ** (`BR01.01`–`BR16.02`) được tổ
 
 ### 2.2.1. Sơ đồ Use Case tổng quát, sơ đồ Use Case chi tiết và danh sách 75 Use Case
 
-Hệ thống hiện có **75 use case** phân vào **16 phân hệ** (gồm 1 sơ đồ tổng quát, 16 sơ đồ Use Case phân hệ, 75 sơ đồ Tuần tự và 53 sơ đồ Hoạt động). Cột "Vai trò dự án" ghi vai trò tối thiểu khi use case tác động lên dữ liệu dự án; với dữ liệu cá nhân, chủ sở hữu có toàn quyền.
+Hệ thống hiện có **75 use case** phân vào **16 phân hệ** (gồm 1 sơ đồ tổng quát, 16 sơ đồ Use Case phân hệ, 75 sơ đồ Tuần tự và 75 sơ đồ Hoạt động). Cột "Vai trò dự án" ghi vai trò tối thiểu khi use case tác động lên dữ liệu dự án; với dữ liệu cá nhân, chủ sở hữu có toàn quyền.
 
 **Bảng 2.8. Danh sách 75 use case theo 16 phân hệ**
 
@@ -520,7 +520,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Khách mở thẳng Sign up thì nhập email ở đó; email đã có tài khoản thì chuyển sang Log in.<br>5a. Đến từ link mời: quay lại trang lời mời (`redirect()->intended`). |
 | **Luồng sự kiện lỗi** | 4a. Email đã đăng ký: "This email is already registered. Sign in instead?".<br>4b. Thiếu trường, mật khẩu ngắn: lỗi theo trường, giữ dữ liệu đã nhập trừ mật khẩu.<br>1b. Tắt đăng ký: `/register` trả 404. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC01.01 – Đăng ký]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC01.01_Dang_ky.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC01.01 – Đăng ký](tai-nguyen/hoat-dong/UC01.01_Dang_ky.png)
+
+*Hình 2.18. Sơ đồ hoạt động UC01.01 – Đăng ký*
 
 ##### UC01.02. Đăng nhập, đăng xuất, đặt lại mật khẩu
 
@@ -537,7 +539,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Quên mật khẩu (`Can't log in?`): nhập email, hệ thống gửi link đặt lại có hạn dùng và luôn báo cùng một câu (BR01.05); mở link, nhập mật khẩu mới hai lần thì về Log in.<br>4a. Settings › Account › Log out other sessions: nhập mật khẩu, trình duyệt này vẫn đăng nhập. |
 | **Luồng sự kiện lỗi** | 3b. Sai email hoặc mật khẩu: báo chung, trang mở lại ở bước mật khẩu.<br>3c. Sai 5 lần: chặn tạm.<br>3d. Tài khoản bị khóa: từ chối; session đang mở bị đăng xuất ở request kế tiếp (`EnsureAccountActive`, BR16.01). |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC01.02 – Đăng nhập, đăng xuất, đặt lại mật khẩu]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC01.02_Dang_nhap_xuat_mat_khau.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC01.02 – Đăng nhập, đăng xuất, đặt lại mật khẩu](tai-nguyen/hoat-dong/UC01.02_Dang_nhap_xuat_mat_khau.png)
+
+*Hình 2.19. Sơ đồ hoạt động UC01.02 – Đăng nhập, đăng xuất, đặt lại mật khẩu*
 
 ##### UC01.03. Cập nhật hồ sơ và cài đặt cá nhân
 
@@ -553,6 +557,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện chính** | 1. Người dùng mở Settings (hộp nổi trên trang đang xem; link cũ `/profile`, `/settings/*` chuyển về My tasks kèm `?settings=<mục>`).<br>2. Chọn mục: Profile (lưới 2 cột như Asana: Your full name, Email mờ chỉ xem, About me tối đa 500 ký tự, Out of office; không nút Save, rời ô là lưu), Account (Manage emails: email đăng nhập và email phụ BR13.11; dòng Password › Change password và Security › Log out other sessions mở hộp con: `Auth::logoutOtherDevices`, có tác dụng nhờ `AuthenticateSession` trong nhóm `web`), Display (Theme, ngày đầu tuần, thời gian toast 5/10/20 giây, compact, số dòng), Schedule (giờ làm việc, lưu ngay khi đổi; link iCal của lịch kế hoạch UC13.07), Navigation (ẩn hiện, đổi thứ tự Inbox, My tasks, Planner, Schedule, Projects, Timesheets ở thanh bên; tắt Schedule thì nút Today's schedule ở thanh trên cũng ẩn; mục ẩn biến mất hẳn, không có More, vẫn mở được bằng URL, phím tắt, tìm kiếm). Thứ tự mục: Profile, Notifications, Email forwarding, Account, Display, Schedule, Navigation, Integrations (gồm ứng dụng đã cho phép, Google, Calendars; `?settings=apps` cũ mở Integrations).<br>3. Hệ thống lưu ngay ở mục đó; hộp vẫn mở, báo toast. |
 | **Luồng sự kiện phụ** | 2a. Schedule: bật tắt ngày làm bằng nút Mon…Sun, đặt Work Day Start, Work Day End (giao diện dùng một khung giờ chung cho mọi ngày làm), công tắc Lunch break kèm Lunch Break Start, End (mặc định 12:00–13:00); ô giờ là danh sách 24 giờ bước 15 phút, không dùng ô giờ của trình duyệt (hiện SA/CH theo ngôn ngữ máy); hệ thống hiện số giờ mỗi ngày và tổng mỗi tuần ngay khi đổi.<br>2b. Set out of office ở menu avatar: thêm, xóa khoảng ngày nghỉ, chọn "Pause notifications while I'm away" (BR01.09). |
 | **Luồng sự kiện lỗi** | 3a. Email đã có người dùng: lỗi ở ô Email.<br>3b. Giờ kết thúc không sau giờ bắt đầu hoặc lệch bước 15 phút: "End must be after start" / "Use 15-minute steps.", nút Save tắt khi khung giờ rỗng.<br>3c. Mật khẩu hiện tại sai: "The current password is incorrect.", không đổi gì.<br>3d. Ngày cuối trước ngày đầu ở Out of office: báo lỗi. |
+
+![Sơ đồ hoạt động UC01.03 – Cập nhật hồ sơ và cài đặt cá nhân](tai-nguyen/hoat-dong/UC01.03_Cap_nhat_ho_so_cai_dat.png)
+
+*Hình 2.20. Sơ đồ hoạt động UC01.03 – Cập nhật hồ sơ và cài đặt cá nhân*
 
 #### Phân hệ 02. Việc
 
@@ -571,6 +579,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Menu của nút Add task › Milestone: tạo mốc ở nhóm đầu, mở panel để đặt hạn (BR02.10).<br>1b. Add task trong một ngày của Calendar: hạn là ngày đó.<br>1c. + Create › Task (UC02.02). |
 | **Luồng sự kiện lỗi** | 3a. Tiêu đề rỗng hoặc quá 255 ký tự: lỗi tại ô, không tạo.<br>3b. Chỉ xem hoặc dự án đã lưu trữ: không có Add task; gọi thẳng thì 403. |
 
+![Sơ đồ hoạt động UC02.01 – Thêm việc hoặc mốc](tai-nguyen/hoat-dong/UC02.01_Them_viec_hoac_moc.png)
+
+*Hình 2.21. Sơ đồ hoạt động UC02.01 – Thêm việc hoặc mốc*
+
 ##### UC02.02. Tạo nhanh từ + Create
 
 **Bảng 2.13. Đặc tả Use-case UC02.02 — Tạo nhanh từ + Create**
@@ -585,6 +597,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện chính** | 1. Bấm + Create ở thanh trên.<br>2. Chọn Task: hộp New task gồm Title, Description (tùy chọn, tự chuyển đường dẫn thành link bấm được qua BR02.07), Due, Project (My tasks (Only me) hoặc dự án chưa lưu trữ mình là Chủ, Biên tập), Assignee (khi chọn dự án; chỉ Chủ, Biên tập), Milestone.<br>3. Create task: hệ thống tạo việc (BR02.01) rồi giao người bằng một `PATCH` sau; toast có link tới việc. |
 | **Luồng sự kiện phụ** | 2a. Project: sang `/projects?new=1`.<br>2b. Page: chọn My tasks hoặc dự án mình Biên tập trở lên.<br>2c. Message (khi có dự án mình Biên tập trở lên): khung soạn nổi góc dưới phải.<br>2d. Calendar link (.ics): `/calendar-sources?add=1`.<br>2e. Invite (khi có dự án mình là Chủ): chọn dự án, mở hộp Share.<br>2f. Create follow-up task (từ menu chuột phải một việc): mở chính hộp Task này với tiêu đề hộp `Create follow-up task`, điền sẵn `Title = Follow up on "<tên việc>"`, `Project = My tasks (Only me)` (đổi sang dự án được), `Description = link tới việc gốc`; tạo xong đồng bộ ngay danh sách việc đang mở nếu khớp nơi chứa. |
 | **Luồng sự kiện lỗi** | 3a. Tạo được nhưng giao lỗi: toast ghi "(not assigned: …)". |
+
+![Sơ đồ hoạt động UC02.02 – Tạo nhanh từ + Create](tai-nguyen/hoat-dong/UC02.02_Tao_nhanh_tu_Create.png)
+
+*Hình 2.22. Sơ đồ hoạt động UC02.02 – Tạo nhanh từ + Create*
 
 ##### UC02.03. Xem, sửa chi tiết việc
 
@@ -601,7 +617,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. Sửa nhanh tên, hạn, dự án, giá trị field ngay trong ô của dòng.<br>2b. Giao người khác: theo BR02.03.<br>2c. Đổi dự án, về Only me: theo BR02.05, toast "Moved to …<br>- Undo".<br>2d. Đổi hạn: ngày bắt đầu tự bỏ khi vô nghĩa (BR02.06), mốc nhắc tính lại (BR12.01), việc chờ dời theo cài đặt dự án (BR02.11) và toast có Undo.<br>2e. Menu "…" › Convert to › Task / Milestone (BR02.10) / Subtask (UC02.05).<br>2f. Bộ chọn ngày áp dụng ngay: `+ Start date`, giờ mỗi 30 phút, gõ `DD/MM/YY`, Repeats ở chân (kiểu, On these days, tô lần lặp tới), Clear; Milestone chỉ có Due date, Due time.<br>2g. Description: bấm vào ô hiện thanh công cụ của editor Page (), rời ô là lưu (BR02.07).<br>2h. Estimate, Planned (của người phụ trách; chỉ hiện khi đã có giá trị): xem.<br>2i. Hạn hiện Yesterday, Today, Tomorrow; quá hạn đỏ, hôm nay và ngày mai xanh lá.<br>2j. Full màn: Wide / Narrow / Description view; tab All activity.<br>2k. Menu "…" còn có Add subtask, Attach files, Copy task link, Print, Duplicate task (UC02.07), Delete task (UC02.08). |
 | **Luồng sự kiện lỗi** | 3a. Vi phạm BR02.03, BR02.05–BR02.06, BR02.09–BR02.10, BR02.08: 422, panel hiện lỗi tại trường, giữ giá trị cũ.<br>3b. Chỉ xem: các ô chỉ đọc; gọi thẳng thì 403. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC02.03 – Xem, sửa chi tiết việc]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC02.03_Xem_sua_chi_tiet_viec.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC02.03 – Xem, sửa chi tiết việc](tai-nguyen/hoat-dong/UC02.03_Xem_sua_chi_tiet_viec.png)
+
+*Hình 2.23. Sơ đồ hoạt động UC02.03 – Xem, sửa chi tiết việc*
 
 ##### UC02.04. Hoàn thành, mở lại việc
 
@@ -618,7 +636,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Việc đang bị chặn vẫn hoàn thành được, không hỏi lại.<br>1b. Hoàn thành từ menu của khối lỡ trên Schedule (UC06.03).<br>2a. Việc lặp: sinh lần kế tiếp (BR02.06), `PATCH /tasks/{task}/status` trả kèm `next`. |
 | **Luồng sự kiện lỗi** | 2b. Việc không ở trạng thái phù hợp: 422. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC02.04 – Hoàn thành, mở lại việc]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC02.04_Hoan_thanh_mo_lai_viec.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC02.04 – Hoàn thành, mở lại việc](tai-nguyen/hoat-dong/UC02.04_Hoan_thanh_mo_lai_viec.png)
+
+*Hình 2.24. Sơ đồ hoạt động UC02.04 – Hoàn thành, mở lại việc*
 
 ##### UC02.05. Thêm, sửa việc con
 
@@ -635,7 +655,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. List, Timeline: việc con là hàng đủ cột (); bấm đúng chữ tên thì sửa tại chỗ, chỗ khác hoặc › mở panel; kéo thả, Move up/down đổi thứ tự.<br>1b. Board: chân thẻ có số việc con, bấm mở danh sách trên thẻ (sửa tên, hạn, `+ Add subtask`).<br>1c. Biến việc có sẵn thành việc con: menu "…" › Convert to › Subtask mở thanh "Find a task" dưới thanh đầu panel (gợi ý việc cấp trên cùng nơi, gõ từ 2 ký tự thì tìm qua `/search`); hoặc ở List, bảng trái Timeline thả một dòng vào nửa giữa dòng khác (1/4 trên/dưới là đổi thứ tự). Toast có Undo.<br>1d. Việc cha ở dự án khác (hoặc Only me): thanh hỏi một dòng "It goes to … with …" (Back / Move and convert).<br>1e. Bỏ làm việc con: menu "…" › Remove as subtask (hoặc Convert to › Task), hoặc kéo dòng việc con ra thả giữa các việc (việc thành việc thường ở chỗ thả). |
 | **Luồng sự kiện lỗi** | 1a. Việc cha đã là việc con: không có Add subtask; gọi thẳng thì 422.<br>1f. Vi phạm BR02.09, BR02.05 khi đổi việc cha: 422, không đổi gì.<br>3a. Người phụ trách không hợp lệ (BR02.03): 422. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC02.05 – Thêm, sửa việc con]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC02.05_Them_sua_viec_con.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC02.05 – Thêm, sửa việc con](tai-nguyen/hoat-dong/UC02.05_Them_sua_viec_con.png)
+
+*Hình 2.25. Sơ đồ hoạt động UC02.05 – Thêm, sửa việc con*
 
 ##### UC02.06. Nối, gỡ phụ thuộc giữa việc
 
@@ -652,7 +674,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Timeline: kéo chấm sau thanh của B thả lên thanh của A.<br>1b. Gỡ: bấm "x" ở dòng Blocked by / Blocking trong panel, hoặc bấm mũi tên trên Timeline.<br>1c. Timeline: ô Blocked by / Blocking mở hộp gồm việc đang nối (✕ để gỡ), ô tìm và việc nối được.<br>1d. Chọn nhiều việc trên Timeline (Ctrl/Cmd+click) › Create dependencies: nối theo thứ tự hàng, việc dưới chờ việc trên; cặp không hợp lệ thì bỏ qua và báo lý do. |
 | **Luồng sự kiện lỗi** | 4a. Khác dự án ("Only tasks in the same project can depend on each other."), tự nối, trùng ("These tasks are already linked."), vòng ("This would create a loop of tasks waiting for each other."): 422, không lưu. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC02.06 – Nối, gỡ phụ thuộc giữa việc]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC02.06_Noi_go_phu_thuoc.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC02.06 – Nối, gỡ phụ thuộc giữa việc](tai-nguyen/hoat-dong/UC02.06_Noi_go_phu_thuoc.png)
+
+*Hình 2.26. Sơ đồ hoạt động UC02.06 – Nối, gỡ phụ thuộc giữa việc*
 
 ##### UC02.07. Nhân bản việc
 
@@ -669,6 +693,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 1a. Việc con: không có mục này; gọi thẳng thì 422 "Only top-level tasks can be duplicated." 1b. Không sửa được dự án chứa việc: 403. |
 
+![Sơ đồ hoạt động UC02.07 – Nhân bản việc](tai-nguyen/hoat-dong/UC02.07_Nhan_ban_viec.png)
+
+*Hình 2.27. Sơ đồ hoạt động UC02.07 – Nhân bản việc*
+
 ##### UC02.08. Xóa việc
 
 **Bảng 2.19. Đặc tả Use-case UC02.08 — Xóa việc**
@@ -684,7 +712,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 3a. Bấm Undo khi toast còn hiện: việc và cả lô trở lại (UC15.01).<br>3b. Phát hiện muộn: khôi phục từ Trash trong 30 ngày (UC15.04); Chủ dự án Restore việc người khác xóa ở dòng "deleted the task" của Activity (BR15.07). |
 | **Luồng sự kiện lỗi** | 1a. Chỉ xem hoặc dự án đã lưu trữ: không có Delete task; gọi thẳng thì 403. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC02.08 – Xóa việc]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC02.08_Xoa_viec.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC02.08 – Xóa việc](tai-nguyen/hoat-dong/UC02.08_Xoa_viec.png)
+
+*Hình 2.28. Sơ đồ hoạt động UC02.08 – Xóa việc*
 
 #### Phân hệ 03. Dự án
 
@@ -703,7 +733,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Đổi tên: Chủ dự án bấm tên ở đầu trang dự án.<br>1b. Lưu trữ / bỏ lưu trữ: menu ⌄ của dự án hoặc menu dòng ở Projects (BR03.04).<br>1c. Xóa: Delete project, xác nhận; xóa theo BR03.05, về Projects kèm toast Undo.<br>1d. Save as template (menu ⌄, mọi thành viên): đặt tên, giữ hoặc bỏ Include tasks; hệ thống lưu theo BR03.08, BR03.09, báo chọn được ở Template gallery; mẫu có việc thì khi dùng chọn ngày bắt đầu (BR03.09).<br>1e. Xóa mẫu: mở mẫu ở Template gallery, menu ⋯ › Delete template, xác nhận, xóa hẳn.<br>- 1e2. Mời không được (email sai, chưa có tài khoản, quá giới hạn): dự án vẫn được tạo, thông báo ở trang dự án nói ai chưa mời được.<br>1f. Edit project settings (Chủ dự án): Name, Due date, Project description, Work schedule, Dependency date shifting; Set color (BR03.03).<br>1g. Set status (Biên tập trở lên): chọn trạng thái ở đầu trang dự án, soạn bài ở trang riêng, Post (BR03.06, BR03.07); View drafts mở lại nháp; Last update mở hộp Status of X để đọc, chép link, sửa (trang soạn), xóa.<br>1h. Copy project link (mọi thành viên). |
 | **Luồng sự kiện lỗi** | 1i. Tên rỗng hoặc quá 100 ký tự: "Keep the name under 100 characters."<br>1j. Mẫu không phải của mình: "Start from Blank or one of your templates."<br>1k. Không phải Chủ dự án: menu không có mục sửa, lưu trữ, xóa; gọi thẳng thì 403.<br>1l. Đã có 50 mẫu và lưu tên mới: báo xóa bớt mẫu. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC03.01 – Tạo, sửa, lưu trữ, xóa dự án]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC03.01_Tao_sua_luu_tru_xoa_du_an.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC03.01 – Tạo, sửa, lưu trữ, xóa dự án](tai-nguyen/hoat-dong/UC03.01_Tao_sua_luu_tru_xoa_du_an.png)
+
+*Hình 2.29. Sơ đồ hoạt động UC03.01 – Tạo, sửa, lưu trữ, xóa dự án*
 
 ##### UC03.02. Tìm, lọc, sắp xếp danh sách dự án; gắn sao
 
@@ -720,6 +752,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 3a. Bấm sao lần nữa: gỡ khỏi Starred.<br>3c. Chuột phải vào dự án ở mục Starred trên thanh bên: `Share project` (đang ở đúng trang dự án đó thì mở thẳng hộp Share tại chỗ, ở trang khác chuyển tới `/projects/{id}?share=1`), `Open in new tab`, `Copy link`, `Set color >` (Chủ dự án, bảng 16 màu `<x-ink-grid>`), `Remove from starred`, `Archive project` (Chủ dự án); đổi màu/bỏ sao/lưu trữ đồng bộ tức thời đầu trang dự án và bảng `/projects` đang mở. Trang `/projects` không có menu chuột phải (như Asana). |
 | **Luồng sự kiện lỗi** | 3b. Dự án đã lưu trữ: không có nút sao, gọi thẳng thì 403.<br>2a. Không có dự án phù hợp: thông báo kèm Clear. |
 
+![Sơ đồ hoạt động UC03.02 – Tìm, lọc, sắp xếp danh sách dự án; gắn sao](tai-nguyen/hoat-dong/UC03.02_Tim_loc_sap_xep_du_an_gan_sao.png)
+
+*Hình 2.30. Sơ đồ hoạt động UC03.02 – Tìm, lọc, sắp xếp danh sách dự án; gắn sao*
+
 ##### UC03.03. Mời, thu hồi lời mời, đổi vai trò, gỡ thành viên
 
 **Bảng 2.22. Đặc tả Use-case UC03.03 — Mời, thu hồi lời mời, đổi vai trò, gỡ thành viên**
@@ -735,7 +771,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Invite link: bật link cho một vai trò, Copy link; tạo lại hoặc tắt thì link cũ ngừng (`POST /projects/{project}/invite-link`, `action` on/reset/off).<br>3a. Revoke một lời mời đang chờ: link trong email không dùng được nữa.<br>1b. Đổi vai trò thành viên giữa Editor, Commenter và Viewer; hạ xuống Commenter, Viewer thì việc của họ về chưa giao (BR03.01).<br>1c. Gỡ thành viên: bấm thùng rác, xác nhận Remove; hệ quả theo BR03.01. |
 | **Luồng sự kiện lỗi** | 2a. Email sai, đã là thành viên, đang có lời mời: báo riêng, các email khác vẫn xử lý.<br>2b. Tắt đăng ký mà email chưa có tài khoản: không mời, báo nhờ quản trị viên tạo tài khoản rồi mời lại.<br>2c. Thư không vào được hàng đợi: lời mời vẫn tạo, đánh dấu không gửi được, gợi ý gửi link trực tiếp.<br>2d. Quá 100 lời mời chờ hoặc gửi quá nhanh: từ chối (422 hoặc 429).<br>1d. Gỡ hoặc hạ Chủ dự án: không cho.<br>1e. Thành viên không phải chủ mở Share: chỉ xem danh sách thành viên, không có ô mời, link, lời mời chờ. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC03.03 – Mời, thu hồi lời mời, đổi vai trò, gỡ thành viên]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC03.03_Moi_quan_ly_thanh_vien.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC03.03 – Mời, thu hồi lời mời, đổi vai trò, gỡ thành viên](tai-nguyen/hoat-dong/UC03.03_Moi_quan_ly_thanh_vien.png)
+
+*Hình 2.31. Sơ đồ hoạt động UC03.03 – Mời, thu hồi lời mời, đổi vai trò, gỡ thành viên*
 
 ##### UC03.04. Tham gia dự án qua lời mời
 
@@ -752,7 +790,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Khách: trang hiện Sign in to join và (khi bật đăng ký) Create an account, email điền sẵn nếu là lời mời theo email; xong thì quay lại trang mời. Tắt đăng ký thì gợi ý nhờ quản trị viên tạo tài khoản.<br>2a. Đã là thành viên: mở thẳng dự án, vai trò không đổi.<br>3a. Sign in with another account: đăng xuất rồi mở lại link. |
 | **Luồng sự kiện lỗi** | 2b. Token không còn (thu hồi, link tắt hoặc tạo lại, không có): "This invitation link does not work".<br>2c. Hết hạn: "The invitation has expired".<br>2d. Đã dùng: "This invitation was already used".<br>2e. Khác email được mời: báo địa chỉ được mời, gợi ý đăng nhập đúng tài khoản hoặc xin invite link.<br>2f. Dự án đã lưu trữ hoặc xóa: "You cannot join this project".<br>4a. Hai request Join cùng lúc: request sau coi như đã là thành viên. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC03.04 – Tham gia dự án qua lời mời]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC03.04_Tham_gia_qua_loi_moi.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC03.04 – Tham gia dự án qua lời mời](tai-nguyen/hoat-dong/UC03.04_Tham_gia_qua_loi_moi.png)
+
+*Hình 2.32. Sơ đồ hoạt động UC03.04 – Tham gia dự án qua lời mời*
 
 ##### UC03.05. Rời dự án
 
@@ -769,7 +809,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 1a. Chủ dự án: không có mục này; gọi thẳng thì 422 "The owner cannot leave. Make another Editor the owner first." |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC03.05 – Rời dự án]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC03.05_Roi_du_an.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC03.05 – Rời dự án](tai-nguyen/hoat-dong/UC03.05_Roi_du_an.png)
+
+*Hình 2.33. Sơ đồ hoạt động UC03.05 – Rời dự án*
 
 ##### UC03.06. Chuyển Chủ dự án
 
@@ -786,7 +828,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Tài khoản Chủ dự án bị khóa: quản trị viên mở Admin console › Users, dưới dòng tài khoản bị khóa có các dự án người đó còn là chủ (chỉ tên dự án, tên Biên tập), chọn người, bấm Make owner (`PUT /admin/projects/{project}/owner`). |
 | **Luồng sự kiện lỗi** | 3a. Người nhận không phải Biên tập hoặc bị khóa: 422 "Choose an Editor of this project whose account is active."<br>3b. Người gửi không còn là Chủ dự án, hoặc quản trị viên khi chủ chưa bị khóa: 403.<br>1b. Dự án không có Biên tập hoạt động: ghi "No active Editor to take over". |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC03.06 – Chuyển Chủ dự án]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC03.06_Chuyen_chu_du_an.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC03.06 – Chuyển Chủ dự án](tai-nguyen/hoat-dong/UC03.06_Chuyen_chu_du_an.png)
+
+*Hình 2.34. Sơ đồ hoạt động UC03.06 – Chuyển Chủ dự án*
 
 ##### UC03.07. Lưu và dùng mẫu thuộc tính
 
@@ -802,6 +846,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện chính** | 1. Người dùng chọn Save to my fields ở menu ∨ của tiêu đề cột một field.<br>2. Hệ thống lưu tên, kiểu, option kèm màu thành mẫu của mình (BR03.11).<br>3. Khi thêm field (hộp Add field, tab Saved fields), người dùng chọn một mẫu; field mới được tạo theo mẫu. |
 | **Luồng sự kiện phụ** | 3a. Bỏ một mẫu: nút ✕ ở Saved fields, xóa hẳn.<br>3b. Nơi đó đã có field cùng tên: mẫu ẩn khỏi danh sách. |
 | **Luồng sự kiện lỗi** | 2a. Tên Section hoặc Story points: "Section and Story points are in every project already."<br>2b. Đã có 50 mẫu: báo xóa bớt. |
+
+![Sơ đồ hoạt động UC03.07 – Lưu và dùng mẫu thuộc tính](tai-nguyen/hoat-dong/UC03.07_Luu_va_dung_mau_thuoc_tinh.png)
+
+*Hình 2.35. Sơ đồ hoạt động UC03.07 – Lưu và dùng mẫu thuộc tính*
 
 #### Phân hệ 04. View và tổ chức việc
 
@@ -820,6 +868,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** |  |
 | **Luồng sự kiện lỗi** |  |
 
+![Sơ đồ hoạt động UC04.01 – Xem việc qua view; tìm, lọc, sắp xếp, nhóm; kéo thả](tai-nguyen/hoat-dong/UC04.01_Xem_viec_qua_view_loc_nhom.png)
+
+*Hình 2.36. Sơ đồ hoạt động UC04.01 – Xem việc qua view; tìm, lọc, sắp xếp, nhóm; kéo thả*
+
 ##### UC04.02. Quản lý tab view, Options, Save view
 
 **Bảng 2.28. Đặc tả Use-case UC04.02 — Quản lý tab view, Options, Save view**
@@ -835,7 +887,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** |  |
 | **Luồng sự kiện lỗi** |  |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC04.02 – Quản lý tab view, Options, Save view]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC04.02_Quan_ly_tab_view.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC04.02 – Quản lý tab view, Options, Save view](tai-nguyen/hoat-dong/UC04.02_Quan_ly_tab_view.png)
+
+*Hình 2.37. Sơ đồ hoạt động UC04.02 – Quản lý tab view, Options, Save view*
 
 ##### UC04.03. Thêm, đổi tên, sắp xếp, ẩn và xóa section
 
@@ -852,6 +906,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** |  |
 | **Luồng sự kiện lỗi** |  |
 
+![Sơ đồ hoạt động UC04.03 – Thêm, đổi tên, sắp xếp, ẩn và xóa section](tai-nguyen/hoat-dong/UC04.03_Quan_ly_section.png)
+
+*Hình 2.38. Sơ đồ hoạt động UC04.03 – Thêm, đổi tên, sắp xếp, ẩn và xóa section*
+
 ##### UC04.04. Thêm, sửa, xóa field; Field access
 
 **Bảng 2.30. Đặc tả Use-case UC04.04 — Thêm, sửa, xóa field; Field access**
@@ -867,7 +925,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** |  |
 | **Luồng sự kiện lỗi** |  |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC04.04 – Thêm, sửa, xóa field; Field access]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC04.04_Them_sua_xoa_field_Field_access.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC04.04 – Thêm, sửa, xóa field; Field access](tai-nguyen/hoat-dong/UC04.04_Them_sua_xoa_field_Field_access.png)
+
+*Hình 2.39. Sơ đồ hoạt động UC04.04 – Thêm, sửa, xóa field; Field access*
 
 ##### UC04.05. Tìm kiếm trên thanh trên
 
@@ -884,6 +944,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** |  |
 | **Luồng sự kiện lỗi** | 2d. Không có kết quả: `No results for "…"`; trang kết quả: "There isn’t anything here", có bộ lọc thì Reset filters.<br>2e. `q` quá 100 ký tự: 422. |
 
+![Sơ đồ hoạt động UC04.05 – Tìm kiếm trên thanh trên](tai-nguyen/hoat-dong/UC04.05_Tim_kiem_tren_thanh_tren.png)
+
+*Hình 2.40. Sơ đồ hoạt động UC04.05 – Tìm kiếm trên thanh trên*
+
 ##### UC04.06. Dùng phím tắt
 
 **Bảng 2.32. Đặc tả Use-case UC04.06 — Dùng phím tắt**
@@ -898,6 +962,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện chính** | - Thực hiện thao tác theo giao diện chức năng. |
 | **Luồng sự kiện phụ** | 2a. Sort không phải Custom order khi bấm Mod+↑/↓: toast "Switch to custom order to move tasks".<br>2b. Nhóm không theo field (hạn, người phụ trách…): Mod+↑/↓ không đổi nhóm.<br>2c. Đầu/cuối danh sách: phím giữ hành vi mặc định (cuộn). |
 | **Luồng sự kiện lỗi** | 2d. Field nhóm bị khóa: toast lý do, không dời.<br>2e. Không có quyền sắp xếp (Chỉ xem): Mod+↑/↓, Tab+N không làm gì. |
+
+![Sơ đồ hoạt động UC04.06 – Dùng phím tắt](tai-nguyen/hoat-dong/UC04.06_Dung_phim_tat.png)
+
+*Hình 2.41. Sơ đồ hoạt động UC04.06 – Dùng phím tắt*
 
 #### Phân hệ 05. Tiến độ và nguồn lực
 
@@ -916,7 +984,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** |  |
 | **Luồng sự kiện lỗi** | 4b. Chỉ xem: không kéo; gọi thẳng thì 403.<br>5a. Hạn mới sớm hơn khối giờ sắp tới (BR06.04): máy chủ từ chối, thanh về chỗ cũ.<br>5b. Ngày mới làm ngược phụ thuộc: kéo một thanh không bị chặn, mũi tên chỉ tô đỏ (BR02.11); kéo cả nhóm thanh khi dự án không dời theo phụ thuộc (Stay put) thì trình duyệt chặn trước, báo việc nào sẽ bắt đầu trước việc chặn nó. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC05.01 – Xem và điều chỉnh tiến độ trên Gantt]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC05.01_Xem_dieu_chinh_tien_do_Gantt.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC05.01 – Xem và điều chỉnh tiến độ trên Gantt](tai-nguyen/hoat-dong/UC05.01_Xem_dieu_chinh_tien_do_Gantt.png)
+
+*Hình 2.42. Sơ đồ hoạt động UC05.01 – Xem và điều chỉnh tiến độ trên Gantt*
 
 #### Phân hệ 06. Lập kế hoạch cá nhân
 
@@ -935,6 +1005,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 3a. Bấm sự kiện trên Planner hoặc Schedule: menu Open link (khi có link), Convert to task (nguồn cho phép và chưa thành việc, UC13.03), Open task (đã thành việc, chỉ Schedule), Hide / Unhide.<br>3b. Mỗi dòng Planner: giờ (phần có giờ, hạn), ô hoàn thành, tiêu đề đầy đủ (bấm mở panel dạng phủ), nhãn chữ mờ kèm icon (chấm màu và tên dự án; tên lịch nguồn; My tasks; Missed, After due chữ đỏ); số thời lượng căn phải (UC06.02 1g).<br>4a. Month: ô đều nhau cuộn trong ô, hôm nay khoanh tròn, chỉ hiện kế hoạch (khối giờ, thẻ planned) và lịch bận dạng thanh gọn kèm icon và giờ, không hiện thẻ hạn; bấm số ngày mở Day của ngày đó. Màn dưới 768px: mỗi khối, sự kiện là một vạch màu (trễ, lỡ: đỏ), tối đa 3 vạch kèm "+n", cờ hạn là chấm cạnh số ngày; chạm đâu trong ô cũng mở Day của ngày đó (không kéo thả, không mở việc ngay trong Month).<br>4b. Không lùi về trước kỳ chứa hôm nay: nút ‹ và nút mặt trời (thay Today) bị khóa khi đang ở kỳ hiện tại.<br>4c. Bấm khối hoặc thẻ planned: mở panel chi tiết dạng chia màn hình.<br>4d. Ngăn **Today's schedule** (nút đồng hồ trên thanh trên, mọi trang): lưới Day trong iframe `/schedule?view=day&embed=1` rộng 440px, nhớ trạng thái mở (`localStorage` `kairo.day`); ‹ › hai bên thứ ngày, bấm tiêu đề ngày về hôm nay; ở My tasks, Planner, trang dự án ngăn chen cạnh nội dung, trang khác phủ lên; ngăn loại trừ ngăn Calendars và panel; mở việc trong ngăn thì panel mở ở trang ngoài (chưa có việc thì tải về, lỗi thì sang `/my-tasks?task=`).<br>7a. Bấm tên việc hoặc Next trên thanh trên: mở panel chi tiết ngay tại trang. |
 | **Luồng sự kiện lỗi** | 2a. Nguồn lịch lỗi đồng bộ: vẫn hiện sự kiện của lần đồng bộ thành công gần nhất (BR13.01, NFR08). |
 
+![Sơ đồ hoạt động UC06.01 – Xem Planner và Schedule (Day, Week, Month)](tai-nguyen/hoat-dong/UC06.01_Xem_Planner_va_Schedule.png)
+
+*Hình 2.43. Sơ đồ hoạt động UC06.01 – Xem Planner và Schedule (Day, Week, Month)*
+
 ##### UC06.02. Lên kế hoạch cho việc: đặt ngày kế hoạch, xếp vào khung giờ
 
 **Bảng 2.35. Đặc tả Use-case UC06.02 — Lên kế hoạch cho việc: đặt ngày kế hoạch, xếp vào khung giờ**
@@ -950,7 +1024,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Nút "Plan for today" ở mỗi dòng khay Unscheduled: đặt `planned_on` hôm nay (kiểm hạn như trên); ở Schedule việc chảy vào giờ trống hôm nay (BR06.09).<br>1b. Planner "+ Add" ở phần chưa có giờ: nhập tiêu đề, chọn My tasks hoặc dự án mình là Chủ dự án / Biên tập chưa lưu trữ, ô Estimate (45m, 1h 15m; 5 phút tới 24 giờ), Enter: việc mới có `planned_on` của cột; hộp vẫn mở cho việc kế tiếp, Done để đóng; máy chủ từ chối thì giữ tiêu đề. Việc dự án đi ba request (tạo, tự giao, đặt Planned và Estimate) vì việc dự án tạo ra chưa giao ai.<br>1c. Rê chuột vào ô trống của lưới Day / Week hiện khung "+ click to create task" kèm giờ (bước 15 phút); bấm thì khung thành ô nhập tại chỗ, Enter tạo việc `todo` trong My tasks kèm khối tại giờ đó, dài bằng ước tính (60 phút); Esc hoặc rời ô thì hủy.<br>1d. Việc đã có khối: kéo từ khay thêm một khối nữa (một việc nhiều khối). Thả từ trang ngoài vào ngăn Today's schedule thì dời khối sắp tới của việc (nếu có) thay vì thêm.<br>1e. Kéo thẻ planned (BR06.09) sang giờ khác ở Day / Week: tạo khối tại giờ đó, `planned_on` về rỗng; ở Month: đổi `planned_on` sang ngày thả.<br>1f. Panel chi tiết, dòng Planned: chọn ngày đặt `planned_on`; chọn thêm giờ thì đặt khối (dời khối sắp tới nếu có, không thì tạo mới), dài bằng ước tính; Clear bỏ cả `planned_on` và khối sắp tới.<br>1g. Sửa ước tính: bấm số thời lượng ở dòng việc của Planner (kể cả dòng Missed, dòng hạn) mở popup Estimate chung (15m, 30m, 45m, 1h, 1h 30m, 2h, 3h, 4h hoặc tự gõ); dòng chưa ước tính hiện "–".<br>2a. Việc đã quá hạn: vẫn xếp khối, đặt ngày được, kèm cảnh báo đỏ (BR06.04). |
 | **Luồng sự kiện lỗi** | 2b. Việc không còn `todo`, là mốc, không phải của mình, khối đã qua, trùng giờ khối khác của cùng việc, giờ không hợp lệ, không đủ quyền: từ chối, khối bị gỡ hoặc trả về chỗ cũ, báo lỗi; kế hoạch ngày cũ còn nguyên.<br>2c. Khối kết thúc sau hạn, hoặc ngày kế hoạch không trước hạn (việc chưa quá hạn): từ chối (422), báo lỗi kèm hạn (BR06.04, BR06.01).<br>1h. Ước tính gõ sai hoặc ngoài 5–1440 phút: báo "Type a length like 45m or 1h 15m (5 minutes to 24 hours)". |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC06.02 – Lên kế hoạch cho việc: đặt ngày kế hoạch, xếp vào khung giờ]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC06.02_Len_ke_hoach_cho_viec.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC06.02 – Lên kế hoạch cho việc: đặt ngày kế hoạch, xếp vào khung giờ](tai-nguyen/hoat-dong/UC06.02_Len_ke_hoach_cho_viec.png)
+
+*Hình 2.44. Sơ đồ hoạt động UC06.02 – Lên kế hoạch cho việc: đặt ngày kế hoạch, xếp vào khung giờ*
 
 ##### UC06.03. Sửa, xóa khối giờ, xử lý khối lỡ
 
@@ -967,7 +1043,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Xóa khối: nút ✕ trên khối ở lưới (`DELETE /time-blocks/{block}`, trả `batch_id`); toast có Undo khôi phục đúng khối; việc không còn khối nào về khay Unscheduled.<br>1b. Planner: kéo khối sang cột ngày khác: dời sang ngày đó, giữ giờ và độ dài.<br>1c. Planner: bấm số thời lượng của khối, gõ độ dài mới (5 phút tới 24 giờ): đổi `end_at`.<br>1d. Việc đã quá hạn: dời, đổi độ dài được, kèm cảnh báo đỏ. Hạn bị đổi sớm hơn sau khi đã có khối: khối giữ nguyên, hiện cảnh báo đỏ.<br>1e. Khối lỡ (BR06.07): người dùng tự xử lý bằng các thao tác sẵn có: hoàn thành việc (ô hoàn thành, panel, popup bắt đầu ngày; BR06.05), xóa khối (1a), kéo khối sang giờ khác (luồng chính), kéo thêm một khối mới từ khay khi việc làm dở, hoặc kéo việc từ From previous days sang một ngày (chỉ đặt `planned_on`). |
 | **Luồng sự kiện lỗi** | 2a. Giờ không hợp lệ hoặc khối kết thúc sau hạn của việc chưa quá hạn: khối trở về chỗ cũ, báo lỗi.<br>2b. Khối của người khác: 403. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC06.03 – Sửa, xóa khối giờ, xử lý khối lỡ]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC06.03_Sua_xoa_khoi_gio.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC06.03 – Sửa, xóa khối giờ, xử lý khối lỡ](tai-nguyen/hoat-dong/UC06.03_Sua_xoa_khoi_gio.png)
+
+*Hình 2.45. Sơ đồ hoạt động UC06.03 – Sửa, xóa khối giờ, xử lý khối lỡ*
 
 ##### UC06.04. Rà việc đầu ngày (popup Your day)
 
@@ -984,7 +1062,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 4a. Move all missed to today: đặt `planned_on` hôm nay cho mọi dòng Missed không phải mốc, báo số việc đã đặt.<br>4b. Don't show this again: tắt `users.day_review` rồi đóng, báo cách bật lại. |
 | **Luồng sự kiện lỗi** | 4c. Máy chủ từ chối (ví dụ ngày Snooze không trước hạn, BR06.01): dòng ở lại, báo lỗi kèm tên việc.<br>2a. Không có dòng nào: không hiện popup. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC06.04 – Rà việc đầu ngày (popup Your day)]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC06.04_Ra_viec_dau_ngay.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC06.04 – Rà việc đầu ngày (popup Your day)](tai-nguyen/hoat-dong/UC06.04_Ra_viec_dau_ngay.png)
+
+*Hình 2.46. Sơ đồ hoạt động UC06.04 – Rà việc đầu ngày (popup Your day)*
 
 #### Phân hệ 07. Thời gian và chi phí
 
@@ -1003,7 +1083,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. Viewer hoặc dự án lưu trữ: chỉ xem.<br>3a. Sửa hoặc xóa một lần ghi của mình (Chủ dự án: của mọi người); xóa có Undo. |
 | **Luồng sự kiện lỗi** | 3b. Thời lượng sai, ngày sai, quá 24 giờ một ngày: báo lỗi, không lưu. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC07.01 – Ghi giờ đã làm]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC07.01_Ghi_gio_da_lam.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC07.01 – Ghi giờ đã làm](tai-nguyen/hoat-dong/UC07.01_Ghi_gio_da_lam.png)
+
+*Hình 2.47. Sơ đồ hoạt động UC07.01 – Ghi giờ đã làm*
 
 ##### UC07.02. Bấm giờ bằng đồng hồ
 
@@ -1020,7 +1102,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Đang chạy ở việc khác: việc cũ dừng và lưu.<br>2a. Quá 12 giờ: tự dừng, lưu 12 giờ, báo Inbox.<br>3a. Nộp tuần lúc đang chạy: dừng, lưu rồi mới khóa. |
 | **Luồng sự kiện lỗi** | 4a. Dưới 1 phút: không lưu.<br>4b. Vượt 24 giờ một ngày hoặc không còn ghi được: lưu phần được phép hoặc không lưu, kèm ghi chú. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC07.02 – Bấm giờ bằng đồng hồ]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC07.02_Bam_gio_bang_dong_ho.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC07.02 – Bấm giờ bằng đồng hồ](tai-nguyen/hoat-dong/UC07.02_Bam_gio_bang_dong_ho.png)
+
+*Hình 2.48. Sơ đồ hoạt động UC07.02 – Bấm giờ bằng đồng hồ*
 
 ##### UC07.03. Đặt budget, đơn giá và theo dõi chi phí
 
@@ -1037,7 +1121,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 3a. Chưa nhập số: nút Set budget mở lại tab.<br>3b. Bấm số thiếu: mở danh sách việc hoặc tab đơn giá. |
 | **Luồng sự kiện lỗi** | 2a. Số không hợp lệ: báo lỗi, ô trở về giá trị đã lưu.<br>1a. Không phải Chủ dự án: không có tab, khối, cột; gọi thẳng trả 403. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC07.03 – Đặt budget, đơn giá và theo dõi chi phí]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC07.03_Dat_budget_theo_doi_chi_phi.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC07.03 – Đặt budget, đơn giá và theo dõi chi phí](tai-nguyen/hoat-dong/UC07.03_Dat_budget_theo_doi_chi_phi.png)
+
+*Hình 2.49. Sơ đồ hoạt động UC07.03 – Đặt budget, đơn giá và theo dõi chi phí*
 
 ##### UC07.04. Nộp và duyệt timesheet tuần
 
@@ -1054,7 +1140,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. Việc chưa có dòng: + Add project, + Add task, Copy tasks; dòng thừa: Remove, Clear timesheet.<br>2b. Ô có giờ: sửa, xóa lần ghi, xóa có Undo.<br>4a. Recall submission để sửa lại.<br>5a. Reject kèm lời: người nộp sửa, nộp lại.<br>5b. View timesheet (hoặc cột Timesheet ở Dashboard) để xem, sửa giờ ở dự án của mình; Back to my timesheet để quay lại.<br>5c. Chưa nộp: Submit on behalf.<br>6a. Recall approval: về In review. |
 | **Luồng sự kiện lỗi** | 2c. Thời lượng sai, quá 24 giờ một ngày: báo lỗi, popup còn mở.<br>3a. Tuần tương lai: không có nút Submit.<br>5d. Trạng thái vừa đổi ở nơi khác: báo lỗi.<br>5e. Không phải người duyệt: 403. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC07.04 – Nộp và duyệt timesheet tuần]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC07.04_Nop_duyet_timesheet.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC07.04 – Nộp và duyệt timesheet tuần](tai-nguyen/hoat-dong/UC07.04_Nop_duyet_timesheet.png)
+
+*Hình 2.50. Sơ đồ hoạt động UC07.04 – Nộp và duyệt timesheet tuần*
 
 #### Phân hệ 08. Báo cáo
 
@@ -1073,6 +1161,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 5a. Bấm một việc trong danh sách: mở panel chi tiết; đánh dấu xong không làm dòng biến mất.<br>4a. Chưa việc nào có Story points: ẩn cột điểm, Share tính theo số việc.<br>4b. Bấm tên thành viên ở Contribution: xem việc của người đó và đường tới Activity của họ (UC08.02). |
 | **Luồng sự kiện lỗi** | - Chưa đăng nhập chuyển về trang đăng nhập; không đủ quyền trả 403; dữ liệu không hợp lệ trả 422 kèm thông báo lỗi theo trường. |
 
+![Sơ đồ hoạt động UC08.01 – Xem Dashboard của My tasks hoặc dự án](tai-nguyen/hoat-dong/UC08.01_Xem_Dashboard.png)
+
+*Hình 2.51. Sơ đồ hoạt động UC08.01 – Xem Dashboard của My tasks hoặc dự án*
+
 ##### UC08.02. Xem bảng Contribution, xuất minh chứng đóng góp
 
 **Bảng 2.43. Đặc tả Use-case UC08.02 — Xem bảng Contribution, xuất minh chứng đóng góp**
@@ -1087,6 +1179,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện chính** | 1. Người dùng mở tab Dashboard của dự án, xem bảng Contribution.<br>2. Hệ thống tính theo BR08.02: Member, Tasks done (đã xong / được giao), Story points done (khi dự án dùng điểm, thanh dài theo điểm được giao), Share, Updates, Comments, Overdue, Due in 7 days, dòng Total.<br>3. Người dùng bấm một tên hoặc một số: mở danh sách việc tương ứng, kèm nút "Activity of X".<br>4. Người dùng bấm Export evidence.<br>5. Hệ thống dựng trang in (`GET /projects/{project}/contribution/export?format=pdf`, giấy trắng bất kể theme): bảng (không có dòng Unassigned), tên dự án, lúc xuất, người xuất, câu nguồn số liệu; người dùng bấm "Print or save as PDF". |
 | **Luồng sự kiện phụ** | 4a. Export CSV: `?format=csv`, tệp `contribution-<dự án>-<ngày>.csv` UTF-8 BOM (cột Member, Former member, Assigned, Done, Story points done khi có, Updates, Comments; kèm Unassigned và Total), thoát công thức như BR13.13.<br>2a. Dự án dùng điểm mà có việc chưa có điểm: dòng ghi chú mở danh sách việc đó. |
 | **Luồng sự kiện lỗi** | 2b. Dự án chưa có việc: bảng hiện trạng thái rỗng, hai nút xuất bị tắt. |
+
+![Sơ đồ hoạt động UC08.02 – Xem bảng Contribution, xuất minh chứng đóng góp](tai-nguyen/hoat-dong/UC08.02_Xem_bang_Contribution_xuat_minh_chung.png)
+
+*Hình 2.52. Sơ đồ hoạt động UC08.02 – Xem bảng Contribution, xuất minh chứng đóng góp*
 
 #### Phân hệ 09. Trao đổi
 
@@ -1105,7 +1201,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 3a. Sửa bình luận của mình: lưu, ghi `edited_at`, hiện "(edited)"; lưu lại y nguyên (so sau khi lọc HTML) thì không tính là sửa.<br>3b. Xóa bình luận của mình: xóa mềm, hiện Undo (BR15.04). |
 | **Luồng sự kiện lỗi** | 3c. Nội dung rỗng (kể cả đoạn trống "<p></p>" của editor; chỉ có ảnh thì vẫn gửi được): không gửi (422, "Write something first.").<br>1a. Người Chỉ xem, dự án đã lưu trữ: không có ô viết; gọi thẳng thì 403. Việc cá nhân: không có bình luận (403). |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC09.01 – Bình luận trong việc]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC09.01_Binh_luan_trong_viec.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC09.01 – Bình luận trong việc](tai-nguyen/hoat-dong/UC09.01_Binh_luan_trong_viec.png)
+
+*Hình 2.53. Sơ đồ hoạt động UC09.01 – Bình luận trong việc*
 
 ##### UC09.02. Gửi, trả lời, xóa message của dự án
 
@@ -1122,7 +1220,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Trả lời: ô trả lời dưới message (cùng editor bình luận); `last_activity_at` cập nhật nên message lên đầu.<br>1d. Từ + Create › Message trên thanh trên: khung Draft message ở góc dưới (chọn dự án ở To, Subject, cùng editor nhưng không đính tệp, thu nhỏ/phóng to); gửi thì toast có link mở tab Messages.<br>1b. Người viết xóa message: xác nhận; xóa mềm message kèm trả lời trong một lô, hiện Undo; message vào Trash (BR15.07). |
 | **Luồng sự kiện lỗi** | 2a. Thiếu Subject hoặc nội dung: "A message needs a subject and some text".<br>1c. Người Chỉ xem, dự án lưu trữ: chỉ đọc; gọi thẳng thì 403. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC09.02 – Gửi, trả lời, xóa message của dự án]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC09.02_Gui_tra_loi_xoa_message.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC09.02 – Gửi, trả lời, xóa message của dự án](tai-nguyen/hoat-dong/UC09.02_Gui_tra_loi_xoa_message.png)
+
+*Hình 2.54. Sơ đồ hoạt động UC09.02 – Gửi, trả lời, xóa message của dự án*
 
 #### Phân hệ 10. Tài liệu
 
@@ -1141,7 +1241,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Add a link: nhập địa chỉ và tên.<br>1b. Tải `.md` thì thành page (BR10.04); một tệp thì mở page luôn.<br>1c. Attach a page (panel việc) hoặc Add page (Documents dự án, chỉ page cá nhân của mình): tạo link chia sẻ chỉ đọc (BR10.01); chủ page bấm link về chỗ soạn, người khác xem bản chỉ đọc ("Read only. Shared with you through an attachment").<br>3a. Lọc theo loại (quick filter), nguồn (My files/Project files, Task attachments, Pages), người đính kèm, Category (My tasks thêm dự án); nhóm, sắp theo các cột đó và File type; bấm tiêu đề cột để sắp (tăng, giảm, tắt); thu gọn nhóm; Add subgroup (nhóm con theo một khóa khác khóa nhóm, ở cả Grid và List, thu gọn riêng, lưu vào view).<br>3b. Ô Category: chọn hoặc gõ tên mới rồi Enter để thêm option; Edit field ở menu ∨ cột; khi đang nhóm (hoặc nhóm con) theo Category, kéo dòng/thẻ thả sang nhóm Category khác (kể cả No category) để đổi nhanh Category (đang chọn nhiều thì kéo cả nhóm, có Undo).<br>3c. Menu chuột phải của mục (List và Cards,; trên máy tính ẩn nút ⋯ ở dòng/thẻ, chỉ giữ nút ⋯ trên thiết bị cảm ứng `pointer-coarse`): tệp/link có Open in new tab, Rename (ô sửa tại dòng, Enter/rời ô lưu, Esc hủy; tệp giữ đuôi, link chỉ đổi tiêu đề), Copy link (địa chỉ của link, đường dẫn tải của tệp), Move to › (BR10.01), Remove; tệp nhúng trong page có Open in new tab, Open page, Copy link; page có Open page, Open in new tab, Attach to, Duplicate page, Copy link, Move to ›, Pin to tab / Go to tab, Delete page (hỏi xác nhận gọn ngay trong menu, không ẩn khi rời chuột).<br>3d. Remove: xóa mềm, toast Undo, vào Trash (BR15.07).<br>3e. Chọn nhiều và thao tác hàng loạt (List và Cards,, đồng bộ với Task): Ctrl/Cmd+click thêm hoặc bỏ, Shift+click chọn dải theo thứ tự hiển thị (bấm thường không chọn, bấm tên/khung xem trước mở tệp/page; bấm chỗ khác, chuột phải ra ngoài/vào mục chưa chọn, đổi tab, mở page hoặc nút ✕ để bỏ chọn). Chuột phải vào mục đang nằm trong nhóm chọn nhiều (từ 2 mục trở lên) giữ nguyên nhóm và mở menu nhóm (Move to ›, Copy links, Delete kèm xác nhận gọn nếu có page). Thanh nổi "N item(s) selected": Move to (chuyển các mục hợp lệ theo BR10.01, bỏ qua tệp gắn việc/page hay mục không đủ quyền, 1 toast Undo chung), Category (đặt hoặc thêm option khi mọi mục sửa được cùng một nơi chứa; chọn lẫn nhiều nơi ở My tasks thì chỉ cho Clear category; có Undo), nút Rename hiện thẳng khi chọn đúng 1 tệp/link sửa được, Copy links (chép mọi link mỗi dòng một link, dùng được với cả Chỉ xem), nút Delete (bỏ qua mục chỉ đọc và tệp nhúng trong page; chỉ có tệp/link thì xóa ngay + 1 toast Undo chung, có ít nhất 1 page thì hỏi xác nhận gọn ngay trên nút thùng rác rồi mới xóa; hỗ trợ phím Tab+Delete), và nút ⋯ đặt sau Delete như Asana khi chọn đúng 1 page (Attach to, Duplicate page, Pin to tab / Go to tab). |
 | **Luồng sự kiện lỗi** | 2a. Tệp sai loại, quá 100 MB (hoặc quá giới hạn PHP của máy chủ: báo giới hạn thật), link không phải http/https: 422, không lưu.<br>1d. Gắn page của dự án khác, hoặc page cá nhân của người khác (kể cả đã được chia sẻ): 403.<br>1e. Chỉ xem ở dự án: không có Add, menu sửa; gọi thẳng thì 403.<br>3e. Move to đích không hợp lệ, đã ở đó, hoặc tệp gắn việc/page: 422. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC10.01 – Quản lý tệp và link]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC10.01_Quan_ly_tep_va_link.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC10.01 – Quản lý tệp và link](tai-nguyen/hoat-dong/UC10.01_Quan_ly_tep_va_link.png)
+
+*Hình 2.55. Sơ đồ hoạt động UC10.01 – Quản lý tệp và link*
 
 ##### UC10.02. Tạo, soạn, xóa page; ghim thành tab
 
@@ -1158,7 +1260,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** |  |
 | **Luồng sự kiện lỗi** | 1a. Chỉ xem, Commenter: page mở ở chế độ đọc, không có menu sửa; gọi thẳng thì 403.<br>3h. Lưu lỗi: toast báo lỗi; máy chủ từ chối (422, 403) thì page về bản của máy chủ; mất mạng thì chữ vẫn ở editor và được gửi lại ở lần sửa sau (không tự thử lại).<br>3i. Nội dung quá 1 MB: 422.<br>4c. Page là biên bản meeting: Move to, Delete page báo "These are meeting minutes. Move or delete the meeting instead." |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC10.02 – Tạo, soạn, xóa page; ghim thành tab]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC10.02_Tao_soan_xoa_page_ghim_tab.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC10.02 – Tạo, soạn, xóa page; ghim thành tab](tai-nguyen/hoat-dong/UC10.02_Tao_soan_xoa_page_ghim_tab.png)
+
+*Hình 2.56. Sơ đồ hoạt động UC10.02 – Tạo, soạn, xóa page; ghim thành tab*
 
 #### Phân hệ 11. Cuộc họp
 
@@ -1177,6 +1281,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. My tasks: khung Upcoming ở trên (BR11.09); Upcoming trống có "Add a calendar". Dự án: khung Upcoming meetings của dự án (BR11.11), bảng có tiêu đề Meetings.<br>2b. Chưa kết nối Google hoặc cần kết nối lại: banner Connect Google Meet.<br>3a. Menu ⋯ của dòng: Open, Move to project (dự án mình sửa được), Make private (người tạo), Delete.<br>3b. Bánh răng (My tasks) mở hộp Meeting settings: Transcription (Google Meet: kết nối, Reconnect, Disconnect; Record in this browser: trình duyệt có ghi được không), Calendar (nguồn của Upcoming, Manage calendars, Add a calendar mở Settings › Integrations tại chỗ). |
 | **Luồng sự kiện lỗi** | 2c. Không phải thành viên dự án: 403. |
 
+![Sơ đồ hoạt động UC11.01 – Xem view Meetings](tai-nguyen/hoat-dong/UC11.01_Xem_view_Meetings.png)
+
+*Hình 2.57. Sơ đồ hoạt động UC11.01 – Xem view Meetings*
+
 ##### UC11.02. Lấy biên bản từ Google Meet
 
 **Bảng 2.49. Đặc tả Use-case UC11.02 — Lấy biên bản từ Google Meet**
@@ -1192,7 +1300,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 2a. Bản chép lời chưa xong: để lần sau.<br>2b. Mất quyền: báo Inbox cần kết nối lại, dừng nhập tới khi kết nối lại.<br>4a. Gemini lỗi: `failed`, báo Inbox, người dùng bấm Try again. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC11.02 – Lấy biên bản từ Google Meet]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC11.02_Lay_bien_ban_Google_Meet.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC11.02 – Lấy biên bản từ Google Meet](tai-nguyen/hoat-dong/UC11.02_Lay_bien_ban_Google_Meet.png)
+
+*Hình 2.58. Sơ đồ hoạt động UC11.02 – Lấy biên bản từ Google Meet*
 
 ##### UC11.03. Tự ghi âm cuộc họp (Record now)
 
@@ -1209,7 +1319,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Record ở Upcoming của dự án, hoặc ở My tasks với cuộc họp thuộc dự án mình sửa được: meeting thuộc dự án đó (BR11.11).<br>3a. Không chia sẻ âm thanh tab: hỏi có ghi chỉ micro không.<br>4a. Tải lại, đóng tab rồi mở lại: Ghi tiếp (`POST /meetings/{id}/parts`) hoặc Kết thúc.<br>4b. Dừng chia sẻ tab: bản ghi tự tạm dừng.<br>4c. Gần 2 giờ: báo trước 5 phút; đủ giờ thì dừng.<br>4d. Bỏ dở 30 phút: `meetings:close-stale` tự kết thúc (BR11.07). |
 | **Luồng sự kiện lỗi** | 2a. Đang có bản ghi mở: "You are already recording … Stop it first." 4e. Quá giới hạn dung lượng, số phần: báo dừng để lấy biên bản.<br>4f. Mất đăng nhập (401, 419): giữ đoạn, báo đăng nhập lại.<br>5a. Chưa có đoạn nào: xóa meeting, về view Meetings.<br>6a. Không nghe được lời nào: `failed` "Kairo could not hear any speech in the recording." |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC11.03 – Tự ghi âm cuộc họp (Record now)]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC11.03_Tu_ghi_am_cuoc_hop.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC11.03 – Tự ghi âm cuộc họp (Record now)](tai-nguyen/hoat-dong/UC11.03_Tu_ghi_am_cuoc_hop.png)
+
+*Hình 2.59. Sơ đồ hoạt động UC11.03 – Tự ghi âm cuộc họp (Record now)*
 
 ##### UC11.04. Xem biên bản, duyệt việc gợi ý
 
@@ -1226,7 +1338,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 3a. Dismiss (`DELETE /meetings/{id}/suggestions/{suggestion}`): bỏ gợi ý.<br>1a. Regenerate minutes, Try again (`POST /meetings/{id}/regenerate`, 10 lần/phút): viết lại từ bản chép lời, hoặc chép lời lại phần còn thiếu khi tệp âm thanh còn.<br>1b. Đổi dự án ở ô chọn (`PATCH /meetings/{id}`). |
 | **Luồng sự kiện lỗi** | 3b. Gợi ý đã được người khác xử lý: báo tải lại trang.<br>3c. Người gán không còn hợp lệ: 422 theo luật giao việc.<br>1c. Chưa có bản chép lời (đang ghi, chưa có âm thanh): Regenerate báo "This meeting has no transcript yet." 1d. Viewer, dự án lưu trữ: chỉ xem. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC11.04 – Xem biên bản, duyệt việc gợi ý]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC11.04_Xem_bien_ban_duyet_goi_y.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC11.04 – Xem biên bản, duyệt việc gợi ý](tai-nguyen/hoat-dong/UC11.04_Xem_bien_ban_duyet_goi_y.png)
+
+*Hình 2.60. Sơ đồ hoạt động UC11.04 – Xem biên bản, duyệt việc gợi ý*
 
 ##### UC11.05. Gắn meeting vào dự án, đưa về cá nhân
 
@@ -1243,7 +1357,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Make private (người tạo): meeting và biên bản về cá nhân. |
 | **Luồng sự kiện lỗi** | 2a. Dự án không sửa được: 422 "You can only move a meeting to a project you can edit." 1b. Không phải người tạo mà chọn Private: 422. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC11.05 – Gắn meeting vào dự án, đưa về cá nhân]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC11.05_Gan_meeting_vao_du_an.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC11.05 – Gắn meeting vào dự án, đưa về cá nhân](tai-nguyen/hoat-dong/UC11.05_Gan_meeting_vao_du_an.png)
+
+*Hình 2.61. Sơ đồ hoạt động UC11.05 – Gắn meeting vào dự án, đưa về cá nhân*
 
 ##### UC11.06. Xóa meeting
 
@@ -1260,6 +1376,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | - Chưa đăng nhập chuyển về trang đăng nhập; không đủ quyền trả 403; dữ liệu không hợp lệ trả 422 kèm thông báo lỗi theo trường. |
 
+![Sơ đồ hoạt động UC11.06 – Xóa meeting](tai-nguyen/hoat-dong/UC11.06_Xoa_meeting.png)
+
+*Hình 2.62. Sơ đồ hoạt động UC11.06 – Xóa meeting*
+
 ##### UC11.07. Lên lịch họp cho dự án (Schedule meeting)
 
 **Bảng 2.54. Đặc tả Use-case UC11.07 — Lên lịch họp cho dự án (Schedule meeting)**
@@ -1275,7 +1395,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Chưa kết nối Google hoặc thiếu quyền: hộp chỉ có lời mời Connect Google / Reconnect Google.<br>5a. Đến 5 phút trước giờ họp: dòng có Record (UC11.03).<br>5b. Người lên lịch mở menu ⋯ › Edit meeting…: hộp Edit meeting, Save (`PATCH /meetings/upcoming/{id}`), toast "<tên> updated. Guests get the change." 5c. Người lên lịch chọn Cancel meeting: hỏi xác nhận "It is deleted from Google Calendar and the guests get a cancellation.", `POST /meetings/upcoming/{id}/cancel`, toast "Meeting cancelled".<br>5d. Remove from project (BR11.11): hỏi xác nhận, `DELETE /meetings/upcoming/{id}`. |
 | **Luồng sự kiện lỗi** | 3a. Thiếu tên, giờ kết thúc không sau giờ bắt đầu: nút Schedule mờ kèm lý do.<br>4a. Khách không phải thành viên: 422 "Guests must be members of this project." 4b. Giờ đã qua: 422.<br>4c. Google từ chối hoặc không kết nối được: 422, không lưu gì.<br>4d. Viewer: 422; người ngoài: 403.<br>5e. Không phải người lên lịch mà gọi Edit, Cancel: 422.<br>5f. Sự kiện đã hủy ở Google mà bấm Save: gỡ khỏi dự án, báo "This meeting was already cancelled in Google Calendar." |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC11.07 – Lên lịch họp cho dự án (Schedule meeting)]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC11.07_Len_lich_hop_du_an.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC11.07 – Lên lịch họp cho dự án (Schedule meeting)](tai-nguyen/hoat-dong/UC11.07_Len_lich_hop_du_an.png)
+
+*Hình 2.63. Sơ đồ hoạt động UC11.07 – Lên lịch họp cho dự án (Schedule meeting)*
 
 ##### UC11.08. Gắn cuộc họp sắp tới vào dự án (Add to project)
 
@@ -1291,6 +1413,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện chính** | 1. Người dùng mở menu ⋯ của dòng Upcoming, chọn Add to project….<br>2. Hộp chọn dự án (dự án mình sửa được).<br>3. Người dùng bấm Add (`POST /meetings/upcoming`).<br>4. Hệ thống lưu cuộc họp của dự án (BR11.11); dòng có nhãn dự án, toast "Added to <dự án>". |
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 3a. Sự kiện không phải của mình: 404.<br>3b. Không còn là cuộc họp sắp tới: 422.<br>3c. Dự án không sửa được: 422. |
+
+![Sơ đồ hoạt động UC11.08 – Gắn cuộc họp sắp tới vào dự án (Add to project)](tai-nguyen/hoat-dong/UC11.08_Gan_cuoc_hop_sap_toi_vao_du_an.png)
+
+*Hình 2.64. Sơ đồ hoạt động UC11.08 – Gắn cuộc họp sắp tới vào dự án (Add to project)*
 
 #### Phân hệ 12. Thông báo
 
@@ -1309,6 +1435,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. Browser notifications: bấm Allow xin quyền trình duyệt, được quyền thì bật; trình duyệt đã chặn thì nút mờ kèm hướng dẫn.<br>3a. Pause notifications chọn một mốc; Resume bật lại.<br>3b. Send a test email: gửi email mẫu tới địa chỉ của mình, toast báo đã gửi. |
 | **Luồng sự kiện lỗi** | 3c. Lưu lỗi: công tắc trở về như cũ, toast lỗi.<br>3d. Gửi email thử lỗi: "We couldn't send the test email. Try again in a minute."<br>3e. Quá 5 lần gửi thử mỗi phút: 429. |
 
+![Sơ đồ hoạt động UC12.01 – Cài đặt thông báo, gửi email thử](tai-nguyen/hoat-dong/UC12.01_Cai_dat_thong_bao_gui_email_thu.png)
+
+*Hình 2.65. Sơ đồ hoạt động UC12.01 – Cài đặt thông báo, gửi email thử*
+
 ##### UC12.02. Gửi email nhắc theo hạn, email buổi sáng, email gom
 
 **Bảng 2.57. Đặc tả Use-case UC12.02 — Gửi email nhắc theo hạn, email buổi sáng, email gom**
@@ -1324,7 +1454,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. Mốc rơi vào lúc không làm phiền: lùi sớm hơn (trước hạn) hoặc chờ khung kế tiếp (When due), gom với nhắc khác cùng lúc.<br>2b. Dời hạn: mốc tính lại theo hạn mới; mốc đã gửi của hạn cũ không gửi lại. |
 | **Luồng sự kiện lỗi** | 2c. Việc đã xong, bỏ hạn, dự án lưu trữ, tài khoản bị khóa: không gửi (BR12.01, BR16.01).<br>- 3a, 5a. Không có gì để báo: không gửi, ngày (tuần) coi như đã xử lý.<br>4a. Dịch vụ gửi email lỗi: giao dịch hoàn lại (log, mốc giành quyền), ghi lỗi, các email khác vẫn đi, lần chạy sau thử lại.<br>1a. Hai lần chạy chồng nhau: khóa duy nhất của `reminder_logs` và UPDATE có điều kiện chặn gửi trùng. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC12.02 – Gửi email nhắc theo hạn, email buổi sáng, email gom]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC12.02_Gui_email_nhac_va_tong_hop.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC12.02 – Gửi email nhắc theo hạn, email buổi sáng, email gom](tai-nguyen/hoat-dong/UC12.02_Gui_email_nhac_va_tong_hop.png)
+
+*Hình 2.66. Sơ đồ hoạt động UC12.02 – Gửi email nhắc theo hạn, email buổi sáng, email gom*
 
 ##### UC12.03. Xem Inbox (thông báo)
 
@@ -1341,7 +1473,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 4a. Rê chuột, ⋯ › Mark as unread / Mark as read.<br>4b. Bookmark: dòng hiện ở tab Bookmarks.<br>4c. Archive: dòng sang tab Archive (ở tab Archive nút thành Move to Inbox).<br>4d. Menu ⋯ của trang: Mark all as read, Archive all.<br>4e. Detailed: dòng `calendar_batch` kể tối đa 5 việc bằng bullet, thêm "and N more".<br>4f. Phím J/K, Enter, E, U, A/D (). |
 | **Luồng sự kiện lỗi** | - Chưa đăng nhập chuyển về trang đăng nhập; không đủ quyền trả 403; dữ liệu không hợp lệ trả 422 kèm thông báo lỗi theo trường. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC12.03 – Xem Inbox (thông báo)]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC12.03_Xem_Inbox.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC12.03 – Xem Inbox (thông báo)](tai-nguyen/hoat-dong/UC12.03_Xem_Inbox.png)
+
+*Hình 2.67. Sơ đồ hoạt động UC12.03 – Xem Inbox (thông báo)*
 
 #### Phân hệ 13. Tích hợp và nhập xuất
 
@@ -1360,7 +1494,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. Chưa kết nối Google hoặc thiếu quyền: báo cách cấp, nút Connect Google.<br>1a. Edit: sửa Name, Color, Type, Sync every, Only/Skip events containing; đổi Type chỉ áp dụng cho sự kiện mới; đổi bộ lọc thì đồng bộ ngay.<br>1b. Delete: xóa mềm vào Trash của người xóa kèm Undo ("… deleted. Tasks made from it stay"); sự kiện không còn hiện, việc đã tạo vẫn giữ (BR15.07). Khôi phục từ Trash không đồng bộ ngay, chờ lượt của Bộ lập lịch. |
 | **Luồng sự kiện lỗi** | 5a. Link sai, không phải iCalendar, quá giới hạn, địa chỉ nội bộ; lịch Google không còn trong danh sách; trùng lịch; link iCal của lịch chính khi đang ghi hạn: 422, câu lỗi chỉ có tên máy chủ, không lưu gì (NFR04). |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC13.01 – Thêm, sửa, xóa nguồn lịch]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC13.01_Them_sua_xoa_nguon_lich.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC13.01 – Thêm, sửa, xóa nguồn lịch](tai-nguyen/hoat-dong/UC13.01_Them_sua_xoa_nguon_lich.png)
+
+*Hình 2.68. Sơ đồ hoạt động UC13.01 – Thêm, sửa, xóa nguồn lịch*
 
 ##### UC13.02. Đồng bộ nguồn lịch
 
@@ -1377,7 +1513,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 1a. Tải, phân tích lỗi, Google từ chối: giữ sự kiện cũ, ghi `last_error` (NFR05, NFR08); ngăn Calendars có chấm cảnh báo và hộp lỗi, Settings có nhãn Sync failed.<br>3a. Lỗi giữa giao dịch: hoàn tác cả lần đồng bộ, ghi `last_error`. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC13.02 – Đồng bộ nguồn lịch]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC13.02_Dong_bo_nguon_lich.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC13.02 – Đồng bộ nguồn lịch](tai-nguyen/hoat-dong/UC13.02_Dong_bo_nguon_lich.png)
+
+*Hình 2.69. Sơ đồ hoạt động UC13.02 – Đồng bộ nguồn lịch*
 
 ##### UC13.03. Chuyển sự kiện thành việc; ẩn, bỏ ẩn sự kiện
 
@@ -1394,7 +1532,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Nguồn Event: nút ẩn (trừ khi sự kiện đã có việc), gọi thẳng thì 422.<br>1b. Hide: ẩn đúng sự kiện đó (`PATCH /calendar-events/{event}` `{hidden: true}`), theo BR13.04.<br>1c. Unhide: bấm nút mắt gạch ở ngăn Calendars.<br>2a. Sự kiện đã có việc (không trong Trash): không tạo thêm, trả 200 kèm việc đó; ngăn Calendars báo "Already a task: “<tên>”", Planner và Schedule hiện Open task thay Convert.<br>2b. Có việc cá nhân `todo` trùng tên chưa gắn sự kiện: gắn vào việc đó. |
 | **Luồng sự kiện lỗi** | 2c. Việc cũ của sự kiện đang trong Trash: tạo việc mới. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC13.03 – Chuyển sự kiện thành việc; ẩn, bỏ ẩn sự kiện]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC13.03_Chuyen_su_kien_thanh_viec.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC13.03 – Chuyển sự kiện thành việc; ẩn, bỏ ẩn sự kiện](tai-nguyen/hoat-dong/UC13.03_Chuyen_su_kien_thanh_viec.png)
+
+*Hình 2.70. Sơ đồ hoạt động UC13.03 – Chuyển sự kiện thành việc; ẩn, bỏ ẩn sự kiện*
 
 ##### UC13.04. Kết nối, cấp thêm quyền, ngắt kết nối Google
 
@@ -1411,7 +1551,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Thiếu quyền: nút Allow the rest; quyền bị thu hồi: Reconnect.<br>1b. Disconnect: theo BR13.05. |
 | **Luồng sự kiện lỗi** | 2a. Chưa cấu hình OAuth, 3a. `state` sai hoặc hết hạn, 3b. bấm Hủy, 3c. không cấp quyền Meet, đọc lịch hay Drive (BR13.12) hoặc không có refresh token: quay về kèm thông báo, không lưu. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC13.04 – Kết nối, cấp thêm quyền, ngắt kết nối Google]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC13.04_Ket_noi_Google.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC13.04 – Kết nối, cấp thêm quyền, ngắt kết nối Google](tai-nguyen/hoat-dong/UC13.04_Ket_noi_Google.png)
+
+*Hình 2.71. Sơ đồ hoạt động UC13.04 – Kết nối, cấp thêm quyền, ngắt kết nối Google*
 
 ##### UC13.05. Chuyển nguồn link iCal Google sang Calendar API
 
@@ -1428,6 +1570,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 2a. Lịch không có trong danh sách của tài khoản đã kết nối, hoặc đọc lỗi: 422, nguồn không đổi. |
 
+![Sơ đồ hoạt động UC13.05 – Chuyển nguồn link iCal Google sang Calendar API](tai-nguyen/hoat-dong/UC13.05_Chuyen_nguon_iCal_sang_Google_API.png)
+
+*Hình 2.72. Sơ đồ hoạt động UC13.05 – Chuyển nguồn link iCal Google sang Calendar API*
+
 ##### UC13.06. Bật, tắt hiện hạn trên Google Calendar
 
 **Bảng 2.64. Đặc tả Use-case UC13.06 — Bật, tắt hiện hạn trên Google Calendar**
@@ -1443,7 +1589,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Turn off: tắt `push_calendar`, xóa ngay mọi sự kiện Kairo, báo "Removed N Kairo events from Google Calendar." |
 | **Luồng sự kiện lỗi** | 2a. Thiếu quyền ghi: báo cần Allow the rest.<br>1b. Xóa lỗi khi tắt: giữ bật để còn dọn được, báo lỗi.<br>3a. Google tạm lỗi hoặc mất quyền: job bỏ qua (mất quyền thì Settings › Integrations báo kết nối lại), lần đối soát mỗi giờ làm lại. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC13.06 – Bật, tắt hiện hạn trên Google Calendar]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC13.06_Hien_han_tren_Google_Calendar.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC13.06 – Bật, tắt hiện hạn trên Google Calendar](tai-nguyen/hoat-dong/UC13.06_Hien_han_tren_Google_Calendar.png)
+
+*Hình 2.73. Sơ đồ hoạt động UC13.06 – Bật, tắt hiện hạn trên Google Calendar*
 
 ##### UC13.07. Đăng ký lịch kế hoạch vào ứng dụng lịch
 
@@ -1460,7 +1608,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Đã có link: Reset link, xác nhận; token mới, link cũ 404 ngay. |
 | **Luồng sự kiện lỗi** | 4a. Token sai, đã đổi, tài khoản bị khóa: 404.<br>4b. Quá 60 lần/phút từ một địa chỉ: 429. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC13.07 – Đăng ký lịch kế hoạch vào ứng dụng lịch]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC13.07_Dang_ky_lich_ke_hoach.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC13.07 – Đăng ký lịch kế hoạch vào ứng dụng lịch](tai-nguyen/hoat-dong/UC13.07_Dang_ky_lich_ke_hoach.png)
+
+*Hình 2.74. Sơ đồ hoạt động UC13.07 – Đăng ký lịch kế hoạch vào ứng dụng lịch*
 
 ##### UC13.08. Nhận email thành việc
 
@@ -1477,7 +1627,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 4a. Địa chỉ dự án không dùng được: việc vào My tasks, dòng `email_issue` (BR13.10). |
 | **Luồng sự kiện lỗi** | 2a. Chưa đặt khóa ký, sai chữ ký, `timestamp` lệch, `token` đã dùng: 401.<br>4b. Địa chỉ lạ, địa chỉ dự án có mã cũ, người gửi không xác thực được, tài khoản khóa: bỏ qua, 200 (không lộ địa chỉ có thật hay không, BR16.01).<br>4c. Địa chỉ chung, người gửi xác thực được mà chưa gắn tài khoản: thư hướng dẫn (BR13.11), 200.<br>5a. Email đã xử lý (kể cả hai lần gọi cùng lúc, vướng khóa duy nhất): bỏ qua, 200 (NFR08).<br>5b. Tệp sai loại, quá lớn, quá 10 tệp: bỏ tệp, vẫn tạo việc.<br>5c. Lỗi khác: hoàn tác, nhả `token` để Mailgun gửi lại đúng yêu cầu đó được. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC13.08 – Nhận email thành việc]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC13.08_Nhan_email_thanh_viec.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC13.08 – Nhận email thành việc](tai-nguyen/hoat-dong/UC13.08_Nhan_email_thanh_viec.png)
+
+*Hình 2.75. Sơ đồ hoạt động UC13.08 – Nhận email thành việc*
 
 ##### UC13.09. Xem, sao chép, tạo lại địa chỉ nhận email
 
@@ -1494,6 +1646,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Địa chỉ của một dự án: Chủ dự án hoặc Biên tập, dự án chưa lưu trữ, mở menu ⌄ của dự án › Add tasks via email: hộp có `x+p{id}@…` kèm Copy và cách giao việc (như Customize › Emails của Asana).<br>3a. Generate a new address, xác nhận "Yes, generate": token mới ngẫu nhiên; địa chỉ có mã cũ ngừng nhận việc ngay (địa chỉ chung không đổi). |
 | **Luồng sự kiện lỗi** | - Chưa đăng nhập chuyển về trang đăng nhập; không đủ quyền trả 403; dữ liệu không hợp lệ trả 422 kèm thông báo lỗi theo trường. |
 
+![Sơ đồ hoạt động UC13.09 – Xem, sao chép, tạo lại địa chỉ nhận email](tai-nguyen/hoat-dong/UC13.09_Quan_ly_dia_chi_nhan_email.png)
+
+*Hình 2.76. Sơ đồ hoạt động UC13.09 – Xem, sao chép, tạo lại địa chỉ nhận email*
+
 ##### UC13.10. Gắn tệp Google Drive
 
 **Bảng 2.68. Đặc tả Use-case UC13.10 — Gắn tệp Google Drive**
@@ -1509,7 +1665,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. Chưa kết nối Google, chưa có quyền Drive, hoặc cần kết nối lại: 409 kèm `/google/connect?drive=1&return=…`; trình duyệt chuyển sang Google xin riêng `drive.file` (`include_granted_scopes`), xong quay về đúng trang và việc (`return` chỉ nhận đường dẫn nội bộ).<br>4a. Bấm Cancel: không gắn gì. |
 | **Luồng sự kiện lỗi** | 2b. Máy chủ chưa đặt key: 503 "Google Drive is not set up on this server".<br>2c. Google tạm lỗi: 502, báo lỗi.<br>3a. Không nạp được thư viện Google: báo lỗi, vẫn còn Add a link. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC13.10 – Gắn tệp Google Drive]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC13.10_Gan_tep_Google_Drive.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC13.10 – Gắn tệp Google Drive](tai-nguyen/hoat-dong/UC13.10_Gan_tep_Google_Drive.png)
+
+*Hình 2.77. Sơ đồ hoạt động UC13.10 – Gắn tệp Google Drive*
 
 ##### UC13.11. Xuất danh sách việc ra CSV
 
@@ -1526,7 +1684,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 2a. Không có việc nào: tệp chỉ có dòng tiêu đề.<br>3a. Không phải thành viên dự án: 403. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC13.11 – Xuất danh sách việc ra CSV]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC13.11_Xuat_danh_sach_viec_CSV.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC13.11 – Xuất danh sách việc ra CSV](tai-nguyen/hoat-dong/UC13.11_Xuat_danh_sach_viec_CSV.png)
+
+*Hình 2.78. Sơ đồ hoạt động UC13.11 – Xuất danh sách việc ra CSV*
 
 ##### UC13.12. Nhập việc từ CSV vào dự án
 
@@ -1543,7 +1703,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 6a. Undo trong thông báo, hoặc Undo import ở dòng Activity (người nhập hoặc Chủ dự án), theo BR13.14.<br>4a. Đổi ghép cột hoặc giá trị mặc định: máy chủ kiểm lại các dòng ngay.<br>1a. Dự án mới (BR13.15): Projects › New project, đặt tên, chọn Import CSV, bấm Select file to import; hệ thống tạo dự án Blank và mở hộp Import ở dự án đó, tiếp từ bước 1. |
 | **Luồng sự kiện lỗi** | 2a. Tệp sai theo BR13.14 (quá lớn, quá dài, sai đuôi, không đọc được, thiếu Title): báo lỗi, không sang bước ghép cột.<br>3a. Dòng lỗi (BR13.14): đánh dấu và bỏ qua khi nhập.<br>4b. Không có dòng hợp lệ: nút Import tắt; gọi thẳng thì 422.<br>4c. Hai cột ghép vào cùng một đích: "Each field can be matched to one column only." |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC13.12 – Nhập việc từ CSV vào dự án]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC13.12_Nhap_viec_tu_CSV.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC13.12 – Nhập việc từ CSV vào dự án](tai-nguyen/hoat-dong/UC13.12_Nhap_viec_tu_CSV.png)
+
+*Hình 2.79. Sơ đồ hoạt động UC13.12 – Nhập việc từ CSV vào dự án*
 
 #### Phân hệ 14. MCP (trợ lý AI)
 
@@ -1562,7 +1724,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 4a. Chuyển về `claude.ai`, `claude.com`: ghi "After you choose, you go back to …".<br>4b. Chuyển về localhost: nhắc "This is an app on your computer… Allow it only if you just started connecting Kairo from it." (tên ứng dụng do nó tự khai).<br>5a. Deny: không cấp gì. |
 | **Luồng sự kiện lỗi** | 2a. Địa chỉ chuyển về ngoài danh sách: từ chối đăng ký.<br>2b. Đăng ký quá 10 lần/phút: 429. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC14.01 – Kết nối ứng dụng AI với Kairo]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC14.01_Ket_noi_ung_dung_AI.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC14.01 – Kết nối ứng dụng AI với Kairo](tai-nguyen/hoat-dong/UC14.01_Ket_noi_ung_dung_AI.png)
+
+*Hình 2.80. Sơ đồ hoạt động UC14.01 – Kết nối ứng dụng AI với Kairo*
 
 ##### UC14.02. Agent đọc và ghi dữ liệu thay người dùng
 
@@ -1579,7 +1743,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 4a. Tool ghi trả cảnh báo (khối giờ chồng giờ bận…) mà vẫn ghi. |
 | **Luồng sự kiện lỗi** | 3a. Không chìa, chìa bị thu hồi: 401.<br>3b. Tài khoản bị khóa: 403.<br>3c. Quá 120 lần/phút: 429.<br>3d. Dữ liệu sai, không đủ quyền: lỗi tool kèm lý do (không đủ quyền thì như không tồn tại). |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC14.02 – Agent đọc và ghi dữ liệu thay người dùng]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC14.02_Agent_doc_ghi_du_lieu.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC14.02 – Agent đọc và ghi dữ liệu thay người dùng](tai-nguyen/hoat-dong/UC14.02_Agent_doc_ghi_du_lieu.png)
+
+*Hình 2.81. Sơ đồ hoạt động UC14.02 – Agent đọc và ghi dữ liệu thay người dùng*
 
 ##### UC14.03. Hoàn tác thao tác của agent
 
@@ -1596,7 +1762,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 3a. Lô của người khác hoặc quá 10 phút: 403.<br>3b. Có thay đổi sau lô: 409, gợi ý dùng History, Trash trên web.<br>3c. Lô Import: 403. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC14.03 – Hoàn tác thao tác của agent]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC14.03_Hoan_tac_thao_tac_agent.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC14.03 – Hoàn tác thao tác của agent](tai-nguyen/hoat-dong/UC14.03_Hoan_tac_thao_tac_agent.png)
+
+*Hình 2.82. Sơ đồ hoạt động UC14.03 – Hoàn tác thao tác của agent*
 
 ##### UC14.04. Thêm thành viên, đổi vai trò qua agent
 
@@ -1613,7 +1781,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 4a. Mã sai, hết hạn, đã dùng hoặc tham số khác lần xem trước: lỗi, phải xem trước lại.<br>5a. Quá 30 người/ngày: từ chối.<br>5b. Thư mời không gửi được: lời mời vẫn có, kết quả liệt kê `invitation_email_failed`.<br>1a. Đổi vai trò Chủ dự án hoặc người không phải thành viên: từ chối. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC14.04 – Thêm thành viên, đổi vai trò qua agent]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC14.04_Them_thanh_vien_qua_agent.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC14.04 – Thêm thành viên, đổi vai trò qua agent](tai-nguyen/hoat-dong/UC14.04_Them_thanh_vien_qua_agent.png)
+
+*Hình 2.83. Sơ đồ hoạt động UC14.04 – Thêm thành viên, đổi vai trò qua agent*
 
 ##### UC14.05. Cập nhật tài liệu bằng page mới
 
@@ -1630,7 +1800,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. Chỉ thêm nội dung: `update_page` với `append_markdown`. |
 | **Luồng sự kiện lỗi** | 4a. `replaced_by` không phải page tạo từ page này: từ chối.<br>2b. Có người đang mở sửa (`update_page`): từ chối. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC14.05 – Cập nhật tài liệu bằng page mới]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC14.05_Cap_nhat_tai_lieu_bang_page_moi.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC14.05 – Cập nhật tài liệu bằng page mới](tai-nguyen/hoat-dong/UC14.05_Cap_nhat_tai_lieu_bang_page_moi.png)
+
+*Hình 2.84. Sơ đồ hoạt động UC14.05 – Cập nhật tài liệu bằng page mới*
 
 ##### UC14.06. Dùng prompt có sẵn
 
@@ -1647,6 +1819,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | - Chưa đăng nhập chuyển về trang đăng nhập; không đủ quyền trả 403; dữ liệu không hợp lệ trả 422 kèm thông báo lỗi theo trường. |
 
+![Sơ đồ hoạt động UC14.06 – Dùng prompt có sẵn](tai-nguyen/hoat-dong/UC14.06_Dung_prompt_co_san.png)
+
+*Hình 2.85. Sơ đồ hoạt động UC14.06 – Dùng prompt có sẵn*
+
 ##### UC14.07. Ngắt kết nối ứng dụng
 
 **Bảng 2.77. Đặc tả Use-case UC14.07 — Ngắt kết nối ứng dụng**
@@ -1661,6 +1837,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện chính** | 1. Người dùng mở Settings › Integrations.<br>2. Hệ thống liệt kê ứng dụng còn chìa dùng được (chưa hết hạn hoặc còn refresh token): tên, ngày kết nối (chìa cũ nhất còn trong bảng), lần dùng cuối (chìa mới nhất, lệch tối đa 1 giờ).<br>3. Người dùng bấm Disconnect.<br>4. Hệ thống thu hồi mọi access token, refresh token và mã cấp quyền chưa dùng của ứng dụng đó; mất quyền ngay; "App disconnected". |
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 3a. Ứng dụng không phải của mình hoặc không còn chìa: 404. |
+
+![Sơ đồ hoạt động UC14.07 – Ngắt kết nối ứng dụng](tai-nguyen/hoat-dong/UC14.07_Ngat_ket_noi_ung_dung.png)
+
+*Hình 2.86. Sơ đồ hoạt động UC14.07 – Ngắt kết nối ứng dụng*
 
 #### Phân hệ 15. Lịch sử và khôi phục
 
@@ -1679,7 +1859,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. Không bấm, toast tự ẩn hoặc bị toast sau thay: mục xóa mềm lấy lại ở Trash (UC15.04).<br>3a. Sửa hàng loạt, kéo thả: trình duyệt gửi lại giá trị cũ, không qua `/undo`.<br>3b. Toast Import: gỡ lần nhập như UC15.03 4b. |
 | **Luồng sự kiện lỗi** | 4a. Quá 60 giây hoặc không phải lô của mình: 403.<br>4b. Người khác sửa xen giữa: 409, toast hiện "Someone changed this, so it can't be undone." 4c. Nơi chứa đã xóa, lưu trữ, mất quyền: 403 kèm lý do.<br>5a. Dữ liệu đã đổi không tạo lại được: 422. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC15.01 – Hoàn tác thao tác vừa làm (Undo)]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC15.01_Hoan_tac_Undo.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC15.01 – Hoàn tác thao tác vừa làm (Undo)](tai-nguyen/hoat-dong/UC15.01_Hoan_tac_Undo.png)
+
+*Hình 2.87. Sơ đồ hoạt động UC15.01 – Hoàn tác thao tác vừa làm (Undo)*
 
 ##### UC15.02. Xem lịch sử của việc, page; khôi phục giá trị cũ
 
@@ -1696,7 +1878,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 2a. Page và biên bản họp (chuẩn Asana): mở modal 2 cột (`GET /pages/{page}/versions`, 30 mục/trang, chỉ tải siêu dữ liệu; bấm chọn bản cũ mới tải nội dung qua `GET /pages/{page}/versions/{version}`). Cột trái hiển thị tiêu đề và nội dung Rich Text chỉ đọc đầy đủ định dạng; cột phải nhóm theo ngày gồm Avatar, tác giả, nhãn `Current` cho bản hiện tại và giờ lưu cuối cùng (gom tự động 30 phút, BR10.02). Bấm `Restore this version` ở đáy (tắt khi đang chọn `Current`) khôi phục ngay thành phiên bản mới mà không mất bản hiện tại (`POST /pages/{page}/versions/{version}/restore`), đóng modal và hiện toast thông báo.<br>3a. Trường của việc đã bị sửa tiếp sau mốc đó: hỏi "This was changed again after this point. Restore anyway?", đồng ý thì gửi lại kèm `confirm`. |
 | **Luồng sự kiện lỗi** | 3b. Chỉ xem, dự án lưu trữ, mục đang trong Trash: không có nút Restore (`restorable` false).<br>4a. Giá trị không còn hợp lệ: 422 kèm lý do. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC15.02 – Xem lịch sử của việc, page; khôi phục giá trị cũ]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC15.02_Lich_su_khoi_phuc_gia_tri.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC15.02 – Xem lịch sử của việc, page; khôi phục giá trị cũ](tai-nguyen/hoat-dong/UC15.02_Lich_su_khoi_phuc_gia_tri.png)
+
+*Hình 2.88. Sơ đồ hoạt động UC15.02 – Xem lịch sử của việc, page; khôi phục giá trị cũ*
 
 ##### UC15.03. Xem Activity của dự án
 
@@ -1713,7 +1897,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 1a. Từ Dashboard, danh sách việc của một người có nút "Activity of X" mở panel đã lọc theo người đó.<br>4a. Dòng xóa của mục đang trong Trash: Chủ dự án bấm Restore (`POST /trash/{type}/{id}/restore`, như UC15.04); người khác thấy tên người xóa để nhờ.<br>4b. Dòng Import CSV: người nhập hoặc Chủ dự án bấm Undo import; hộp xác nhận ghi số việc đã sửa sau khi nhập; xong thì dòng ghi đã gỡ.<br>4c. Mục đã xóa hẳn: dòng ghi tên từ `old_values` kèm "Permanently deleted", không mở được. |
 | **Luồng sự kiện lỗi** | 2a. Không phải thành viên: 403. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC15.03 – Xem Activity của dự án]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC15.03_Xem_Activity_cua_du_an.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC15.03 – Xem Activity của dự án](tai-nguyen/hoat-dong/UC15.03_Xem_Activity_cua_du_an.png)
+
+*Hình 2.89. Sơ đồ hoạt động UC15.03 – Xem Activity của dự án*
 
 ##### UC15.04. Xem Trash, khôi phục mục đã xóa
 
@@ -1730,7 +1916,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 3a. Bấm một việc: panel chỉ đọc với dải "Deleted by you<br>- N days left" kèm Restore, mô tả chữ thuần, việc con, bình luận; History xem được, không có Restore this value.<br>1a. Bộ lập lịch chạy `trash:purge` mỗi ngày: xóa hẳn mục quá 30 ngày (tệp trước, rồi bình luận, message, page, việc, dự án, nguồn lịch).<br>1b. Mục người khác xóa không ở Trash của mình; Chủ dự án khôi phục từ Activity (UC15.03). |
 | **Luồng sự kiện lỗi** | 3b. Nơi chứa đang trong Trash, dự án lưu trữ, mất quyền Biên tập: Restore tắt kèm lý do; gọi thẳng thì 403.<br>4a. Dữ liệu đã đổi không khôi phục được: 422. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC15.04 – Xem Trash, khôi phục mục đã xóa]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC15.04_Trash_khoi_phuc.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC15.04 – Xem Trash, khôi phục mục đã xóa](tai-nguyen/hoat-dong/UC15.04_Trash_khoi_phuc.png)
+
+*Hình 2.90. Sơ đồ hoạt động UC15.04 – Xem Trash, khôi phục mục đã xóa*
 
 #### Phân hệ 16. Quản trị
 
@@ -1749,7 +1937,9 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | 3a. Unlock: tài khoản đăng nhập lại được, ghi `unlocked` (không hỏi xác nhận).<br>1d. Tài khoản bị khóa còn là Chủ dự án: chuyển dự án cho một Biên tập ngay dưới dòng đó (UC03.06).<br>1e. Cột Timesheet reviewer: bấm, chọn người duyệt timesheet (mặc định Project owners) ở hộp Timesheet management, Save (BR07.05). |
 | **Luồng sự kiện lỗi** | 3b. Tự khóa mình: dòng của chính mình (ghi "(you)") không có nút; gọi thẳng thì báo "You can't lock your own account."<br>3c. Khóa quản trị viên cuối cùng còn hoạt động: báo "At least one administrator must stay active."<br>3d. Khóa tài khoản đã khóa: không đổi, không ghi nhật ký.<br>1d. Người không phải quản trị viên mở trang: 403. |
 
-> **[Chừa chỗ: Sơ đồ hoạt động UC16.01 – Quản lý, khóa, mở khóa tài khoản]** *(Chờ chèn tệp `tai-nguyen/hoat-dong/UC16.01_Quan_ly_khoa_mo_khoa_tai_khoan.png` sau khi rà soát chỉnh sửa)*
+![Sơ đồ hoạt động UC16.01 – Quản lý, khóa, mở khóa tài khoản](tai-nguyen/hoat-dong/UC16.01_Quan_ly_khoa_mo_khoa_tai_khoan.png)
+
+*Hình 2.91. Sơ đồ hoạt động UC16.01 – Quản lý, khóa, mở khóa tài khoản*
 
 ##### UC16.02. Xem nhật ký thao tác
 
@@ -1766,6 +1956,10 @@ Toàn bộ **75 use case** của 16 phân hệ được đặc tả đầy đủ
 | **Luồng sự kiện phụ** | - Không có luồng sự kiện phụ. |
 | **Luồng sự kiện lỗi** | 3a. Bộ lọc sai (ngày sai định dạng, To trước From, người không hợp lệ): 422.<br>1a. Người không phải quản trị viên: 403. |
 
+![Sơ đồ hoạt động UC16.02 – Xem nhật ký thao tác](tai-nguyen/hoat-dong/UC16.02_Xem_nhat_ky_thao_tac.png)
+
+*Hình 2.92. Sơ đồ hoạt động UC16.02 – Xem nhật ký thao tác*
+
 ### 2.2.3. Sơ đồ tuần tự (Sequence Diagram) của các Use Case
 
 Dưới đây là bộ **75 sơ đồ tuần tự** mô tả chi tiết thông điệp trao đổi theo thời gian giữa Tác nhân, Giao diện, Controller, Policy/Service, Model/CSDL và các hệ thống ngoài cho toàn bộ 75 use case của 16 phân hệ:
@@ -1774,333 +1968,333 @@ Dưới đây là bộ **75 sơ đồ tuần tự** mô tả chi tiết thông �
 
 ![Sơ đồ tuần tự UC01.01 – Đăng ký](tai-nguyen/tuan-tu/UC01.01_DangKy.png)
 
-*Hình 2.18. Sơ đồ tuần tự UC01.01 – Đăng ký*
+*Hình 2.93. Sơ đồ tuần tự UC01.01 – Đăng ký*
 
 ![Sơ đồ tuần tự UC01.02 – Đăng nhập, đăng xuất, đặt lại mật khẩu](tai-nguyen/tuan-tu/UC01.02_DangNhapDangXuatDatLaiMatKhau.png)
 
-*Hình 2.19. Sơ đồ tuần tự UC01.02 – Đăng nhập, đăng xuất, đặt lại mật khẩu*
+*Hình 2.94. Sơ đồ tuần tự UC01.02 – Đăng nhập, đăng xuất, đặt lại mật khẩu*
 
 ![Sơ đồ tuần tự UC01.03 – Cập nhật hồ sơ và cài đặt cá nhân](tai-nguyen/tuan-tu/UC01.03_CapNhatHoSoVaCaiDatCaNhan.png)
 
-*Hình 2.20. Sơ đồ tuần tự UC01.03 – Cập nhật hồ sơ và cài đặt cá nhân*
+*Hình 2.95. Sơ đồ tuần tự UC01.03 – Cập nhật hồ sơ và cài đặt cá nhân*
 
 #### Phân hệ 02. Việc
 
 ![Sơ đồ tuần tự UC02.01 – Thêm việc hoặc mốc](tai-nguyen/tuan-tu/UC02.01_ThemViecHoacMoc.png)
 
-*Hình 2.21. Sơ đồ tuần tự UC02.01 – Thêm việc hoặc mốc*
+*Hình 2.96. Sơ đồ tuần tự UC02.01 – Thêm việc hoặc mốc*
 
 ![Sơ đồ tuần tự UC02.02 – Tạo nhanh từ + Create](tai-nguyen/tuan-tu/UC02.02_TaoNhanhTuCreate.png)
 
-*Hình 2.22. Sơ đồ tuần tự UC02.02 – Tạo nhanh từ + Create*
+*Hình 2.97. Sơ đồ tuần tự UC02.02 – Tạo nhanh từ + Create*
 
 ![Sơ đồ tuần tự UC02.03 – Xem, sửa chi tiết việc](tai-nguyen/tuan-tu/UC02.03_XemSuaChiTietViec.png)
 
-*Hình 2.23. Sơ đồ tuần tự UC02.03 – Xem, sửa chi tiết việc*
+*Hình 2.98. Sơ đồ tuần tự UC02.03 – Xem, sửa chi tiết việc*
 
 ![Sơ đồ tuần tự UC02.04 – Hoàn thành, mở lại việc](tai-nguyen/tuan-tu/UC02.04_HoanThanhMoLaiViec.png)
 
-*Hình 2.24. Sơ đồ tuần tự UC02.04 – Hoàn thành, mở lại việc*
+*Hình 2.99. Sơ đồ tuần tự UC02.04 – Hoàn thành, mở lại việc*
 
 ![Sơ đồ tuần tự UC02.05 – Thêm, sửa việc con](tai-nguyen/tuan-tu/UC02.05_ThemSuaViecCon.png)
 
-*Hình 2.25. Sơ đồ tuần tự UC02.05 – Thêm, sửa việc con*
+*Hình 2.100. Sơ đồ tuần tự UC02.05 – Thêm, sửa việc con*
 
 ![Sơ đồ tuần tự UC02.06 – Nối, gỡ phụ thuộc giữa việc](tai-nguyen/tuan-tu/UC02.06_NoiGoPhuThuocGiuaViec.png)
 
-*Hình 2.26. Sơ đồ tuần tự UC02.06 – Nối, gỡ phụ thuộc giữa việc*
+*Hình 2.101. Sơ đồ tuần tự UC02.06 – Nối, gỡ phụ thuộc giữa việc*
 
 ![Sơ đồ tuần tự UC02.07 – Nhân bản việc](tai-nguyen/tuan-tu/UC02.07_NhanBanViec.png)
 
-*Hình 2.27. Sơ đồ tuần tự UC02.07 – Nhân bản việc*
+*Hình 2.102. Sơ đồ tuần tự UC02.07 – Nhân bản việc*
 
 ![Sơ đồ tuần tự UC02.08 – Xóa việc](tai-nguyen/tuan-tu/UC02.08_XoaViec.png)
 
-*Hình 2.28. Sơ đồ tuần tự UC02.08 – Xóa việc*
+*Hình 2.103. Sơ đồ tuần tự UC02.08 – Xóa việc*
 
 #### Phân hệ 03. Dự án
 
 ![Sơ đồ tuần tự UC03.01 – Tạo, sửa, lưu trữ, xóa dự án](tai-nguyen/tuan-tu/UC03.01_TaoSuaLuuTruXoaDuAn.png)
 
-*Hình 2.29. Sơ đồ tuần tự UC03.01 – Tạo, sửa, lưu trữ, xóa dự án*
+*Hình 2.104. Sơ đồ tuần tự UC03.01 – Tạo, sửa, lưu trữ, xóa dự án*
 
 ![Sơ đồ tuần tự UC03.02 – Tìm, lọc, sắp xếp danh sách dự án; gắn sao](tai-nguyen/tuan-tu/UC03.02_TimLocSapXepDuAnGanSao.png)
 
-*Hình 2.30. Sơ đồ tuần tự UC03.02 – Tìm, lọc, sắp xếp danh sách dự án; gắn sao*
+*Hình 2.105. Sơ đồ tuần tự UC03.02 – Tìm, lọc, sắp xếp danh sách dự án; gắn sao*
 
 ![Sơ đồ tuần tự UC03.03 – Mời, thu hồi lời mời, đổi vai trò, gỡ thành viên](tai-nguyen/tuan-tu/UC03.03_MoiThuHoiDoiVaiTroGoThanhVien.png)
 
-*Hình 2.31. Sơ đồ tuần tự UC03.03 – Mời, thu hồi lời mời, đổi vai trò, gỡ thành viên*
+*Hình 2.106. Sơ đồ tuần tự UC03.03 – Mời, thu hồi lời mời, đổi vai trò, gỡ thành viên*
 
 ![Sơ đồ tuần tự UC03.04 – Tham gia dự án qua lời mời](tai-nguyen/tuan-tu/UC03.04_ThamGiaDuAnQuaLoiMoi.png)
 
-*Hình 2.32. Sơ đồ tuần tự UC03.04 – Tham gia dự án qua lời mời*
+*Hình 2.107. Sơ đồ tuần tự UC03.04 – Tham gia dự án qua lời mời*
 
 ![Sơ đồ tuần tự UC03.05 – Rời dự án](tai-nguyen/tuan-tu/UC03.05_RoiDuAn.png)
 
-*Hình 2.33. Sơ đồ tuần tự UC03.05 – Rời dự án*
+*Hình 2.108. Sơ đồ tuần tự UC03.05 – Rời dự án*
 
 ![Sơ đồ tuần tự UC03.06 – Chuyển Chủ dự án](tai-nguyen/tuan-tu/UC03.06_ChuyenChuDuAn.png)
 
-*Hình 2.34. Sơ đồ tuần tự UC03.06 – Chuyển Chủ dự án*
+*Hình 2.109. Sơ đồ tuần tự UC03.06 – Chuyển Chủ dự án*
 
 ![Sơ đồ tuần tự UC03.07 – Lưu và dùng mẫu thuộc tính](tai-nguyen/tuan-tu/UC03.07_LuuVaDungMauThuocTinh.png)
 
-*Hình 2.35. Sơ đồ tuần tự UC03.07 – Lưu và dùng mẫu thuộc tính*
+*Hình 2.110. Sơ đồ tuần tự UC03.07 – Lưu và dùng mẫu thuộc tính*
 
 #### Phân hệ 04. View và tổ chức việc
 
 ![Sơ đồ tuần tự UC04.01 – Xem việc qua view; tìm, lọc, sắp xếp, nhóm; kéo thả](tai-nguyen/tuan-tu/UC04.01_XemViecQuaView.png)
 
-*Hình 2.36. Sơ đồ tuần tự UC04.01 – Xem việc qua view; tìm, lọc, sắp xếp, nhóm; kéo thả*
+*Hình 2.111. Sơ đồ tuần tự UC04.01 – Xem việc qua view; tìm, lọc, sắp xếp, nhóm; kéo thả*
 
 ![Sơ đồ tuần tự UC04.02 – Quản lý tab view, Options, Save view](tai-nguyen/tuan-tu/UC04.02_QuanLyTabViewOptionsSaveView.png)
 
-*Hình 2.37. Sơ đồ tuần tự UC04.02 – Quản lý tab view, Options, Save view*
+*Hình 2.112. Sơ đồ tuần tự UC04.02 – Quản lý tab view, Options, Save view*
 
 ![Sơ đồ tuần tự UC04.03 – Thêm, đổi tên, sắp xếp, ẩn và xóa section](tai-nguyen/tuan-tu/UC04.03_ThemDoiTenXoaSection.png)
 
-*Hình 2.38. Sơ đồ tuần tự UC04.03 – Thêm, đổi tên, sắp xếp, ẩn và xóa section*
+*Hình 2.113. Sơ đồ tuần tự UC04.03 – Thêm, đổi tên, sắp xếp, ẩn và xóa section*
 
 ![Sơ đồ tuần tự UC04.04 – Thêm, sửa, xóa field; Field access](tai-nguyen/tuan-tu/UC04.04_ThemSuaXoaFieldVaFieldAccess.png)
 
-*Hình 2.39. Sơ đồ tuần tự UC04.04 – Thêm, sửa, xóa field; Field access*
+*Hình 2.114. Sơ đồ tuần tự UC04.04 – Thêm, sửa, xóa field; Field access*
 
 ![Sơ đồ tuần tự UC04.05 – Tìm kiếm trên thanh trên](tai-nguyen/tuan-tu/UC04.05_TimKiemTrenThanhTren.png)
 
-*Hình 2.40. Sơ đồ tuần tự UC04.05 – Tìm kiếm trên thanh trên*
+*Hình 2.115. Sơ đồ tuần tự UC04.05 – Tìm kiếm trên thanh trên*
 
 ![Sơ đồ tuần tự UC04.06 – Dùng phím tắt](tai-nguyen/tuan-tu/UC04.06_DungPhimTat.png)
 
-*Hình 2.41. Sơ đồ tuần tự UC04.06 – Dùng phím tắt*
+*Hình 2.116. Sơ đồ tuần tự UC04.06 – Dùng phím tắt*
 
 #### Phân hệ 05. Tiến độ và nguồn lực
 
 ![Sơ đồ tuần tự UC05.01 – Xem và điều chỉnh tiến độ trên Gantt](tai-nguyen/tuan-tu/UC05.01_XemVaDieuChinhTienDoTrenGantt.png)
 
-*Hình 2.42. Sơ đồ tuần tự UC05.01 – Xem và điều chỉnh tiến độ trên Gantt*
+*Hình 2.117. Sơ đồ tuần tự UC05.01 – Xem và điều chỉnh tiến độ trên Gantt*
 
 #### Phân hệ 06. Lập kế hoạch cá nhân
 
 ![Sơ đồ tuần tự UC06.01 – Xem Planner và Schedule (Day, Week, Month)](tai-nguyen/tuan-tu/UC06.01_XemPlannerVaSchedule.png)
 
-*Hình 2.43. Sơ đồ tuần tự UC06.01 – Xem Planner và Schedule (Day, Week, Month)*
+*Hình 2.118. Sơ đồ tuần tự UC06.01 – Xem Planner và Schedule (Day, Week, Month)*
 
 ![Sơ đồ tuần tự UC06.02 – Lên kế hoạch cho việc: đặt ngày kế hoạch, xếp vào khung giờ](tai-nguyen/tuan-tu/UC06.02_LenKeHoachChoViec.png)
 
-*Hình 2.44. Sơ đồ tuần tự UC06.02 – Lên kế hoạch cho việc: đặt ngày kế hoạch, xếp vào khung giờ*
+*Hình 2.119. Sơ đồ tuần tự UC06.02 – Lên kế hoạch cho việc: đặt ngày kế hoạch, xếp vào khung giờ*
 
 ![Sơ đồ tuần tự UC06.03 – Sửa, xóa khối giờ, xử lý khối lỡ](tai-nguyen/tuan-tu/UC06.03_SuaXoaKhoiGioXuLyKhoiLo.png)
 
-*Hình 2.45. Sơ đồ tuần tự UC06.03 – Sửa, xóa khối giờ, xử lý khối lỡ*
+*Hình 2.120. Sơ đồ tuần tự UC06.03 – Sửa, xóa khối giờ, xử lý khối lỡ*
 
 ![Sơ đồ tuần tự UC06.04 – Rà việc đầu ngày (popup Your day)](tai-nguyen/tuan-tu/UC06.04_RaViecDauNgayPopupYourDay.png)
 
-*Hình 2.46. Sơ đồ tuần tự UC06.04 – Rà việc đầu ngày (popup Your day)*
+*Hình 2.121. Sơ đồ tuần tự UC06.04 – Rà việc đầu ngày (popup Your day)*
 
 #### Phân hệ 07. Thời gian và chi phí
 
 ![Sơ đồ tuần tự UC07.01 – Ghi giờ đã làm](tai-nguyen/tuan-tu/UC07.01_GhiGioDaLam.png)
 
-*Hình 2.47. Sơ đồ tuần tự UC07.01 – Ghi giờ đã làm*
+*Hình 2.122. Sơ đồ tuần tự UC07.01 – Ghi giờ đã làm*
 
 ![Sơ đồ tuần tự UC07.02 – Bấm giờ bằng đồng hồ](tai-nguyen/tuan-tu/UC07.02_BamGioBangDongHo.png)
 
-*Hình 2.48. Sơ đồ tuần tự UC07.02 – Bấm giờ bằng đồng hồ*
+*Hình 2.123. Sơ đồ tuần tự UC07.02 – Bấm giờ bằng đồng hồ*
 
 ![Sơ đồ tuần tự UC07.03 – Đặt budget, đơn giá và theo dõi chi phí](tai-nguyen/tuan-tu/UC07.03_DatBudgetDonGiaTheoDoiChiPhi.png)
 
-*Hình 2.49. Sơ đồ tuần tự UC07.03 – Đặt budget, đơn giá và theo dõi chi phí*
+*Hình 2.124. Sơ đồ tuần tự UC07.03 – Đặt budget, đơn giá và theo dõi chi phí*
 
 ![Sơ đồ tuần tự UC07.04 – Nộp và duyệt timesheet tuần](tai-nguyen/tuan-tu/UC07.04_NopVaDuyetTimesheetTuan.png)
 
-*Hình 2.50. Sơ đồ tuần tự UC07.04 – Nộp và duyệt timesheet tuần*
+*Hình 2.125. Sơ đồ tuần tự UC07.04 – Nộp và duyệt timesheet tuần*
 
 #### Phân hệ 08. Báo cáo
 
 ![Sơ đồ tuần tự UC08.01 – Xem Dashboard của My tasks hoặc dự án](tai-nguyen/tuan-tu/UC08.01_XemDashboard.png)
 
-*Hình 2.51. Sơ đồ tuần tự UC08.01 – Xem Dashboard của My tasks hoặc dự án*
+*Hình 2.126. Sơ đồ tuần tự UC08.01 – Xem Dashboard của My tasks hoặc dự án*
 
 ![Sơ đồ tuần tự UC08.02 – Xem bảng Contribution, xuất minh chứng đóng góp](tai-nguyen/tuan-tu/UC08.02_XemBangContributionXuatMinhChung.png)
 
-*Hình 2.52. Sơ đồ tuần tự UC08.02 – Xem bảng Contribution, xuất minh chứng đóng góp*
+*Hình 2.127. Sơ đồ tuần tự UC08.02 – Xem bảng Contribution, xuất minh chứng đóng góp*
 
 #### Phân hệ 09. Trao đổi
 
 ![Sơ đồ tuần tự UC09.01 – Bình luận trong việc](tai-nguyen/tuan-tu/UC09.01_BinhLuanTrongViec.png)
 
-*Hình 2.53. Sơ đồ tuần tự UC09.01 – Bình luận trong việc*
+*Hình 2.128. Sơ đồ tuần tự UC09.01 – Bình luận trong việc*
 
 ![Sơ đồ tuần tự UC09.02 – Gửi, trả lời, xóa message của dự án](tai-nguyen/tuan-tu/UC09.02_GuiTraLoiXoaMessageDuAn.png)
 
-*Hình 2.54. Sơ đồ tuần tự UC09.02 – Gửi, trả lời, xóa message của dự án*
+*Hình 2.129. Sơ đồ tuần tự UC09.02 – Gửi, trả lời, xóa message của dự án*
 
 #### Phân hệ 10. Tài liệu
 
 ![Sơ đồ tuần tự UC10.01 – Quản lý tệp và link](tai-nguyen/tuan-tu/UC10.01_QuanLyTepVaLink.png)
 
-*Hình 2.55. Sơ đồ tuần tự UC10.01 – Quản lý tệp và link*
+*Hình 2.130. Sơ đồ tuần tự UC10.01 – Quản lý tệp và link*
 
 ![Sơ đồ tuần tự UC10.02 – Tạo, soạn, xóa page; ghim thành tab](tai-nguyen/tuan-tu/UC10.02_TaoSoanXoaPageGhimTab.png)
 
-*Hình 2.56. Sơ đồ tuần tự UC10.02 – Tạo, soạn, xóa page; ghim thành tab*
+*Hình 2.131. Sơ đồ tuần tự UC10.02 – Tạo, soạn, xóa page; ghim thành tab*
 
 #### Phân hệ 11. Cuộc họp
 
 ![Sơ đồ tuần tự UC11.01 – Xem view Meetings](tai-nguyen/tuan-tu/UC11.01_XemViewMeetings.png)
 
-*Hình 2.57. Sơ đồ tuần tự UC11.01 – Xem view Meetings*
+*Hình 2.132. Sơ đồ tuần tự UC11.01 – Xem view Meetings*
 
 ![Sơ đồ tuần tự UC11.02 – Lấy biên bản từ Google Meet](tai-nguyen/tuan-tu/UC11.02_LayBienBanTuGoogleMeet.png)
 
-*Hình 2.58. Sơ đồ tuần tự UC11.02 – Lấy biên bản từ Google Meet*
+*Hình 2.133. Sơ đồ tuần tự UC11.02 – Lấy biên bản từ Google Meet*
 
 ![Sơ đồ tuần tự UC11.03 – Tự ghi âm cuộc họp (Record now)](tai-nguyen/tuan-tu/UC11.03_TuGhiAmCuocHop.png)
 
-*Hình 2.59. Sơ đồ tuần tự UC11.03 – Tự ghi âm cuộc họp (Record now)*
+*Hình 2.134. Sơ đồ tuần tự UC11.03 – Tự ghi âm cuộc họp (Record now)*
 
 ![Sơ đồ tuần tự UC11.04 – Xem biên bản, duyệt việc gợi ý](tai-nguyen/tuan-tu/UC11.04_XemBienBanDuyetViecGoiY.png)
 
-*Hình 2.60. Sơ đồ tuần tự UC11.04 – Xem biên bản, duyệt việc gợi ý*
+*Hình 2.135. Sơ đồ tuần tự UC11.04 – Xem biên bản, duyệt việc gợi ý*
 
 ![Sơ đồ tuần tự UC11.05 – Gắn meeting vào dự án, đưa về cá nhân](tai-nguyen/tuan-tu/UC11.05_GanMeetingVaoDuAnDuaVeCaNhan.png)
 
-*Hình 2.61. Sơ đồ tuần tự UC11.05 – Gắn meeting vào dự án, đưa về cá nhân*
+*Hình 2.136. Sơ đồ tuần tự UC11.05 – Gắn meeting vào dự án, đưa về cá nhân*
 
 ![Sơ đồ tuần tự UC11.06 – Xóa meeting](tai-nguyen/tuan-tu/UC11.06_XoaMeeting.png)
 
-*Hình 2.62. Sơ đồ tuần tự UC11.06 – Xóa meeting*
+*Hình 2.137. Sơ đồ tuần tự UC11.06 – Xóa meeting*
 
 ![Sơ đồ tuần tự UC11.07 – Lên lịch họp cho dự án (Schedule meeting)](tai-nguyen/tuan-tu/UC11.07_LenLichHopChoDuAn.png)
 
-*Hình 2.63. Sơ đồ tuần tự UC11.07 – Lên lịch họp cho dự án (Schedule meeting)*
+*Hình 2.138. Sơ đồ tuần tự UC11.07 – Lên lịch họp cho dự án (Schedule meeting)*
 
 ![Sơ đồ tuần tự UC11.08 – Gắn cuộc họp sắp tới vào dự án (Add to project)](tai-nguyen/tuan-tu/UC11.08_GanCuocHopSapToiVaoDuAn.png)
 
-*Hình 2.64. Sơ đồ tuần tự UC11.08 – Gắn cuộc họp sắp tới vào dự án (Add to project)*
+*Hình 2.139. Sơ đồ tuần tự UC11.08 – Gắn cuộc họp sắp tới vào dự án (Add to project)*
 
 #### Phân hệ 12. Thông báo
 
 ![Sơ đồ tuần tự UC12.01 – Cài đặt thông báo, gửi email thử](tai-nguyen/tuan-tu/UC12.01_CaiDatThongBaoGuiEmailThu.png)
 
-*Hình 2.65. Sơ đồ tuần tự UC12.01 – Cài đặt thông báo, gửi email thử*
+*Hình 2.140. Sơ đồ tuần tự UC12.01 – Cài đặt thông báo, gửi email thử*
 
 ![Sơ đồ tuần tự UC12.02 – Gửi email nhắc theo hạn, email buổi sáng, email gom](tai-nguyen/tuan-tu/UC12.02_GuiEmailNhacHanBuoiSangEmailGom.png)
 
-*Hình 2.66. Sơ đồ tuần tự UC12.02 – Gửi email nhắc theo hạn, email buổi sáng, email gom*
+*Hình 2.141. Sơ đồ tuần tự UC12.02 – Gửi email nhắc theo hạn, email buổi sáng, email gom*
 
 ![Sơ đồ tuần tự UC12.03 – Xem Inbox (thông báo)](tai-nguyen/tuan-tu/UC12.03_XemInbox.png)
 
-*Hình 2.67. Sơ đồ tuần tự UC12.03 – Xem Inbox (thông báo)*
+*Hình 2.142. Sơ đồ tuần tự UC12.03 – Xem Inbox (thông báo)*
 
 #### Phân hệ 13. Tích hợp và nhập xuất
 
 ![Sơ đồ tuần tự UC13.01 – Thêm, sửa, xóa nguồn lịch](tai-nguyen/tuan-tu/UC13.01_ThemSuaXoaNguonLich.png)
 
-*Hình 2.68. Sơ đồ tuần tự UC13.01 – Thêm, sửa, xóa nguồn lịch*
+*Hình 2.143. Sơ đồ tuần tự UC13.01 – Thêm, sửa, xóa nguồn lịch*
 
 ![Sơ đồ tuần tự UC13.02 – Đồng bộ nguồn lịch](tai-nguyen/tuan-tu/UC13.02_DongBoNguonLich.png)
 
-*Hình 2.69. Sơ đồ tuần tự UC13.02 – Đồng bộ nguồn lịch*
+*Hình 2.144. Sơ đồ tuần tự UC13.02 – Đồng bộ nguồn lịch*
 
 ![Sơ đồ tuần tự UC13.03 – Chuyển sự kiện thành việc; ẩn, bỏ ẩn sự kiện](tai-nguyen/tuan-tu/UC13.03_ChuyenSuKienThanhViecAnBoAn.png)
 
-*Hình 2.70. Sơ đồ tuần tự UC13.03 – Chuyển sự kiện thành việc; ẩn, bỏ ẩn sự kiện*
+*Hình 2.145. Sơ đồ tuần tự UC13.03 – Chuyển sự kiện thành việc; ẩn, bỏ ẩn sự kiện*
 
 ![Sơ đồ tuần tự UC13.04 – Kết nối, cấp thêm quyền, ngắt kết nối Google](tai-nguyen/tuan-tu/UC13.04_KetNoiCapQuyenNgatKetNoiGoogle.png)
 
-*Hình 2.71. Sơ đồ tuần tự UC13.04 – Kết nối, cấp thêm quyền, ngắt kết nối Google*
+*Hình 2.146. Sơ đồ tuần tự UC13.04 – Kết nối, cấp thêm quyền, ngắt kết nối Google*
 
 ![Sơ đồ tuần tự UC13.05 – Chuyển nguồn link iCal Google sang Calendar API](tai-nguyen/tuan-tu/UC13.05_ChuyenNguonIcalGoogleSangCalendarAPI.png)
 
-*Hình 2.72. Sơ đồ tuần tự UC13.05 – Chuyển nguồn link iCal Google sang Calendar API*
+*Hình 2.147. Sơ đồ tuần tự UC13.05 – Chuyển nguồn link iCal Google sang Calendar API*
 
 ![Sơ đồ tuần tự UC13.06 – Bật, tắt hiện hạn trên Google Calendar](tai-nguyen/tuan-tu/UC13.06_BatTatHienHanTrenGoogleCalendar.png)
 
-*Hình 2.73. Sơ đồ tuần tự UC13.06 – Bật, tắt hiện hạn trên Google Calendar*
+*Hình 2.148. Sơ đồ tuần tự UC13.06 – Bật, tắt hiện hạn trên Google Calendar*
 
 ![Sơ đồ tuần tự UC13.07 – Đăng ký lịch kế hoạch vào ứng dụng lịch](tai-nguyen/tuan-tu/UC13.07_DangKyLichKeHoachVaoUngDungLich.png)
 
-*Hình 2.74. Sơ đồ tuần tự UC13.07 – Đăng ký lịch kế hoạch vào ứng dụng lịch*
+*Hình 2.149. Sơ đồ tuần tự UC13.07 – Đăng ký lịch kế hoạch vào ứng dụng lịch*
 
 ![Sơ đồ tuần tự UC13.08 – Nhận email thành việc](tai-nguyen/tuan-tu/UC13.08_NhanEmailThanhViec.png)
 
-*Hình 2.75. Sơ đồ tuần tự UC13.08 – Nhận email thành việc*
+*Hình 2.150. Sơ đồ tuần tự UC13.08 – Nhận email thành việc*
 
 ![Sơ đồ tuần tự UC13.09 – Xem, sao chép, tạo lại địa chỉ nhận email](tai-nguyen/tuan-tu/UC13.09_XemSaoChepTaoLaiDiaChiNhanEmail.png)
 
-*Hình 2.76. Sơ đồ tuần tự UC13.09 – Xem, sao chép, tạo lại địa chỉ nhận email*
+*Hình 2.151. Sơ đồ tuần tự UC13.09 – Xem, sao chép, tạo lại địa chỉ nhận email*
 
 ![Sơ đồ tuần tự UC13.10 – Gắn tệp Google Drive](tai-nguyen/tuan-tu/UC13.10_GanTepGoogleDrive.png)
 
-*Hình 2.77. Sơ đồ tuần tự UC13.10 – Gắn tệp Google Drive*
+*Hình 2.152. Sơ đồ tuần tự UC13.10 – Gắn tệp Google Drive*
 
 ![Sơ đồ tuần tự UC13.11 – Xuất danh sách việc ra CSV](tai-nguyen/tuan-tu/UC13.11_XuatDanhSachViecRaCSV.png)
 
-*Hình 2.78. Sơ đồ tuần tự UC13.11 – Xuất danh sách việc ra CSV*
+*Hình 2.153. Sơ đồ tuần tự UC13.11 – Xuất danh sách việc ra CSV*
 
 ![Sơ đồ tuần tự UC13.12 – Nhập việc từ CSV vào dự án](tai-nguyen/tuan-tu/UC13.12_NhapViecTuCSVVaoDuAn.png)
 
-*Hình 2.79. Sơ đồ tuần tự UC13.12 – Nhập việc từ CSV vào dự án*
+*Hình 2.154. Sơ đồ tuần tự UC13.12 – Nhập việc từ CSV vào dự án*
 
 #### Phân hệ 14. MCP (trợ lý AI)
 
 ![Sơ đồ tuần tự UC14.01 – Kết nối ứng dụng AI với Kairo](tai-nguyen/tuan-tu/UC14.01_KetNoiUngDungAIVoiKairo.png)
 
-*Hình 2.80. Sơ đồ tuần tự UC14.01 – Kết nối ứng dụng AI với Kairo*
+*Hình 2.155. Sơ đồ tuần tự UC14.01 – Kết nối ứng dụng AI với Kairo*
 
 ![Sơ đồ tuần tự UC14.02 – Agent đọc và ghi dữ liệu thay người dùng](tai-nguyen/tuan-tu/UC14.02_AgentDocVaGhiDuLieuThayNguoiDung.png)
 
-*Hình 2.81. Sơ đồ tuần tự UC14.02 – Agent đọc và ghi dữ liệu thay người dùng*
+*Hình 2.156. Sơ đồ tuần tự UC14.02 – Agent đọc và ghi dữ liệu thay người dùng*
 
 ![Sơ đồ tuần tự UC14.03 – Hoàn tác thao tác của agent](tai-nguyen/tuan-tu/UC14.03_HoanTacThaoTacCuaAgent.png)
 
-*Hình 2.82. Sơ đồ tuần tự UC14.03 – Hoàn tác thao tác của agent*
+*Hình 2.157. Sơ đồ tuần tự UC14.03 – Hoàn tác thao tác của agent*
 
 ![Sơ đồ tuần tự UC14.04 – Thêm thành viên, đổi vai trò qua agent](tai-nguyen/tuan-tu/UC14.04_ThemThanhVienDoiVaiTroQuaAgent.png)
 
-*Hình 2.83. Sơ đồ tuần tự UC14.04 – Thêm thành viên, đổi vai trò qua agent*
+*Hình 2.158. Sơ đồ tuần tự UC14.04 – Thêm thành viên, đổi vai trò qua agent*
 
 ![Sơ đồ tuần tự UC14.05 – Cập nhật tài liệu bằng page mới](tai-nguyen/tuan-tu/UC14.05_CapNhatTaiLieuBangPageMoi.png)
 
-*Hình 2.84. Sơ đồ tuần tự UC14.05 – Cập nhật tài liệu bằng page mới*
+*Hình 2.159. Sơ đồ tuần tự UC14.05 – Cập nhật tài liệu bằng page mới*
 
 ![Sơ đồ tuần tự UC14.06 – Dùng prompt có sẵn](tai-nguyen/tuan-tu/UC14.06_DungPromptCoSan.png)
 
-*Hình 2.85. Sơ đồ tuần tự UC14.06 – Dùng prompt có sẵn*
+*Hình 2.160. Sơ đồ tuần tự UC14.06 – Dùng prompt có sẵn*
 
 ![Sơ đồ tuần tự UC14.07 – Ngắt kết nối ứng dụng](tai-nguyen/tuan-tu/UC14.07_NgatKetNoiUngDung.png)
 
-*Hình 2.86. Sơ đồ tuần tự UC14.07 – Ngắt kết nối ứng dụng*
+*Hình 2.161. Sơ đồ tuần tự UC14.07 – Ngắt kết nối ứng dụng*
 
 #### Phân hệ 15. Lịch sử và khôi phục
 
 ![Sơ đồ tuần tự UC15.01 – Hoàn tác thao tác vừa làm (Undo)](tai-nguyen/tuan-tu/UC15.01_HoanTacThaoTacVuaLam.png)
 
-*Hình 2.87. Sơ đồ tuần tự UC15.01 – Hoàn tác thao tác vừa làm (Undo)*
+*Hình 2.162. Sơ đồ tuần tự UC15.01 – Hoàn tác thao tác vừa làm (Undo)*
 
 ![Sơ đồ tuần tự UC15.02 – Xem lịch sử của việc, page; khôi phục giá trị cũ](tai-nguyen/tuan-tu/UC15.02_XemLichSuViecPageKhoiPhucGiaTriCu.png)
 
-*Hình 2.88. Sơ đồ tuần tự UC15.02 – Xem lịch sử của việc, page; khôi phục giá trị cũ*
+*Hình 2.163. Sơ đồ tuần tự UC15.02 – Xem lịch sử của việc, page; khôi phục giá trị cũ*
 
 ![Sơ đồ tuần tự UC15.03 – Xem Activity của dự án](tai-nguyen/tuan-tu/UC15.03_XemActivityCuaDuAn.png)
 
-*Hình 2.89. Sơ đồ tuần tự UC15.03 – Xem Activity của dự án*
+*Hình 2.164. Sơ đồ tuần tự UC15.03 – Xem Activity của dự án*
 
 ![Sơ đồ tuần tự UC15.04 – Xem Trash, khôi phục mục đã xóa](tai-nguyen/tuan-tu/UC15.04_XemTrashKhoiPhucMucDaXoa.png)
 
-*Hình 2.90. Sơ đồ tuần tự UC15.04 – Xem Trash, khôi phục mục đã xóa*
+*Hình 2.165. Sơ đồ tuần tự UC15.04 – Xem Trash, khôi phục mục đã xóa*
 
 #### Phân hệ 16. Quản trị
 
 ![Sơ đồ tuần tự UC16.01 – Quản lý, khóa, mở khóa tài khoản](tai-nguyen/tuan-tu/UC16.01_QuanLyKhoaMoKhoaTaiKhoan.png)
 
-*Hình 2.91. Sơ đồ tuần tự UC16.01 – Quản lý, khóa, mở khóa tài khoản*
+*Hình 2.166. Sơ đồ tuần tự UC16.01 – Quản lý, khóa, mở khóa tài khoản*
 
 ![Sơ đồ tuần tự UC16.02 – Xem nhật ký thao tác](tai-nguyen/tuan-tu/UC16.02_XemNhatKyThaoTac.png)
 
-*Hình 2.92. Sơ đồ tuần tự UC16.02 – Xem nhật ký thao tác*
+*Hình 2.167. Sơ đồ tuần tự UC16.02 – Xem nhật ký thao tác*
 
 ## 2.3. Thiết kế cơ sở dữ liệu
 
@@ -2110,7 +2304,7 @@ Hệ thống gồm **39 bảng nghiệp vụ** trên MySQL 8 (tách khỏi các 
 
 ![Sơ đồ cơ sở dữ liệu mức vật lý (Crow's Foot, 39 bảng nghiệp vụ)](tai-nguyen/erd/kairo-erd-crows-foot.png)
 
-*Hình 2.93. Sơ đồ cơ sở dữ liệu mức vật lý (Crow's Foot, 39 bảng nghiệp vụ)*
+*Hình 2.168. Sơ đồ cơ sở dữ liệu mức vật lý (Crow's Foot, 39 bảng nghiệp vụ)*
 
 *Ghi chú: Xem sơ đồ ERD gốc độ phân giải cao và tệp `.drawio` tại [Thư mục Google Drive bàn giao](https://drive.google.com/drive/folders/1l08Q_Cl5eivPbFefrzEm6cJbb9WoYx6p?usp=sharing).*
 
@@ -3040,7 +3234,7 @@ Toàn bộ các liên kết khóa ngoại giữa 39 bảng được định ngh�
 
 ![Sơ đồ kiến trúc tổng thể hệ thống](tai-nguyen/kien-truc/kien-truc-tong-the.png)
 
-*Hình 2.94. Sơ đồ kiến trúc tổng thể hệ thống*
+*Hình 2.169. Sơ đồ kiến trúc tổng thể hệ thống*
 
 - **Ứng dụng web monolith phân tầng (Laravel 13 + MySQL 8.0/8.4):** Trình duyệt tương tác với máy chủ qua Nginx + PHP-FPM; giao diện kết xuất bằng Blade kết hợp Alpine.js, FullCalendar (riêng trang Schedule), Tiptap và KaTeX. Mọi kiểm tra phân quyền, nghiệp vụ, lọc HTML và đồng bộ ngoài đều thực thi ở phía PHP.
 - **Xử lý nền bằng Queue Worker (`kairo-queue.service` qua bảng `jobs`):** Tách các tác vụ gọi dịch vụ ngoài có độ trễ lớn khỏi chu kỳ HTTP: job `ProcessMeeting` (chép lời âm thanh và viết biên bản bằng Gemini, timeout 900 giây), job `PushGoogleCalendar` (đối soát hạn lên Google Calendar sau 30 giây) và email `UnblockedMail` (trễ 60 giây khớp thời hạn Undo).
@@ -3055,7 +3249,7 @@ Toàn bộ các liên kết khóa ngoại giữa 39 bảng được định ngh�
 
 ![Tổ chức Model – View – Controller và các lớp bổ sung](tai-nguyen/kien-truc/cac-lop-mvc.png)
 
-*Hình 2.95. Tổ chức Model – View – Controller và các lớp bổ sung*
+*Hình 2.170. Tổ chức Model – View – Controller và các lớp bổ sung*
 
 **Bảng 2.125. Trách nhiệm các thành phần trong kiến trúc**
 
@@ -3074,7 +3268,7 @@ Toàn bộ các liên kết khóa ngoại giữa 39 bảng được định ngh�
 
 ![Sơ đồ phân rã 16 phân hệ theo 5 nhóm chức năng](tai-nguyen/kien-truc/phan-ra-phan-he.png)
 
-*Hình 2.96. Sơ đồ phân rã 16 phân hệ theo 5 nhóm chức năng*
+*Hình 2.171. Sơ đồ phân rã 16 phân hệ theo 5 nhóm chức năng*
 
 **Bảng 2.126. Danh sách 16 phân hệ chính (chia theo 5 nhóm A–E)**
 
@@ -3115,11 +3309,11 @@ Luồng nghiệp vụ xương sống của Kairo là **"từ mọi nguồn việ
 
 ![Sơ đồ hoạt động tổng thể luồng nghiệp vụ chính](tai-nguyen/van-hanh/luong-nghiep-vu-chinh.png)
 
-*Hình 2.97. Sơ đồ hoạt động tổng thể luồng nghiệp vụ chính*
+*Hình 2.172. Sơ đồ hoạt động tổng thể luồng nghiệp vụ chính*
 
 ![Sơ đồ trạng thái và mốc kế hoạch của việc](tai-nguyen/trang-thai/trang-thai-viec.png)
 
-*Hình 2.98. Sơ đồ trạng thái và mốc kế hoạch của việc*
+*Hình 2.173. Sơ đồ trạng thái và mốc kế hoạch của việc*
 
 **Bảng 2.128. Bảng chuyển trạng thái và mốc kế hoạch**
 
@@ -3189,7 +3383,7 @@ Hệ thống có tổng cộng **232 route** (đo thực tế bằng `php artisa
 
 ![Sơ đồ điều hướng (sitemap)](tai-nguyen/kien-truc/so-do-dieu-huong.png)
 
-*Hình 2.99. Sơ đồ điều hướng (sitemap)*
+*Hình 2.174. Sơ đồ điều hướng (sitemap)*
 
 **Bảng 2.130. Danh sách màn hình chính**
 
@@ -3220,19 +3414,19 @@ Hệ thống có tổng cộng **232 route** (đo thực tế bằng `php artisa
 
 ![Minh họa giao diện My tasks trên máy tính](tai-nguyen/minh-chung/ui-my-tasks-desktop.png)
 
-*Hình 2.100. Giao diện màn hình My tasks (chế độ List trên Desktop)*
+*Hình 2.175. Giao diện màn hình My tasks (chế độ List trên Desktop)*
 
 ![Minh họa giao diện Dự án trên máy tính](tai-nguyen/minh-chung/ui-project-desktop.png)
 
-*Hình 2.101. Giao diện chi tiết dự án (IS207 Course project với hệ thống tab đa góc nhìn)*
+*Hình 2.176. Giao diện chi tiết dự án (IS207 Course project với hệ thống tab đa góc nhìn)*
 
 ![Minh họa giao diện Schedule 24 giờ trên máy tính](tai-nguyen/minh-chung/ui-schedule-desktop.png)
 
-*Hình 2.102. Giao diện lập kế hoạch theo khung giờ Schedule 24 giờ kèm giờ nghỉ trưa*
+*Hình 2.177. Giao diện lập kế hoạch theo khung giờ Schedule 24 giờ kèm giờ nghỉ trưa*
 
 ![Minh họa giao diện My tasks trên điện thoại](tai-nguyen/minh-chung/ui-my-tasks-mobile.png)
 
-*Hình 2.103. Giao diện đáp ứng (Responsive) màn hình My tasks trên Mobile (375×812)*
+*Hình 2.178. Giao diện đáp ứng (Responsive) màn hình My tasks trên Mobile (375×812)*
 
 Các quyết định thiết kế UI/UX chính:
 
