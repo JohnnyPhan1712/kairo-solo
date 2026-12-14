@@ -3,6 +3,7 @@
 // giúp tránh ép reflow (offsetWidth) trên mọi lần click.
 const opened = new Set();
 let installed = false;
+const hit = (node, e, path) => !!node && (node.contains(e.target) || !!path?.includes(node));
 
 const install = () => {
     if (installed) return;
@@ -10,14 +11,16 @@ const install = () => {
     document.addEventListener('mousedown', (e) => {
         if (!opened.size) return;
         for (const item of opened) {
-            if (item.stay) item.held = item.root.contains(e.target);
+            if (item.stay) item.held = item.root.contains(e.target) || !!item.pop?.()?.contains(e.target);
         }
     }, true);
     document.addEventListener('click', (e) => {
         if (!opened.size) return;
+        // Dùng composedPath(): phần tử vừa bấm có thể bị Alpine x-if / x-for gỡ khỏi DOM trước khi click nổi tới document.
+        const path = e.composedPath?.();
         for (const item of [...opened]) {
             if (item.opening) continue;
-            if (item.root.contains(e.target) || item.pop?.()?.contains(e.target)) continue;
+            if (hit(item.root, e, path) || hit(item.pop?.(), e, path)) continue;
             if (item.stay && item.held) continue;
             item.close();
         }
